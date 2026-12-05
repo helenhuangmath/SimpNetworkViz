@@ -26,14 +26,17 @@ Most of the package runs locally. These steps contact outside services:
 |---|---|---|
 | Loading a gene-set library by name | Enrichr | The library name only. Your genes are not sent. |
 | `--gene-network string` | STRING | The genes in the network |
-| `snv.enrichr()` in Python | Enrichr | Your gene list |
 | Opening the interactive HTML | A CDN for Cytoscape.js | Nothing from your data |
 
 To work fully offline, use local `.gmt` files, keep the default `shared` gene network and embed Cytoscape.js. The default enrichment test is always computed on your machine.
 
 ### A library fails to download
 
-Check the internet connection and the spelling of the name against the [Enrichr library page](https://maayanlab.cloud/Enrichr/#libraries). On a cluster without internet access, download a `.gmt` file on another machine and pass it with `--gmt`.
+Check the internet connection and the spelling of the name against the [Enrichr library page](https://maayanlab.cloud/Enrichr/#libraries). On a cluster without internet access, download a `.gmt` file on another machine and pass it with `--gmt`, or copy it into the cache folder as `LIBRARY_NAME.gmt` so that `--library LIBRARY_NAME` finds it. The cache folder is `~/.cache/simpnetworkviz`; set the environment variable `SIMPNETWORKVIZ_CACHE` to use another folder. Without a connection the command stops with a one-line message that names the library and the cache path; a library that is already cached, local `.gmt` files and `snv demo` work offline.
+
+### A command fails with "error: ..."
+
+Problems with the input (a file that does not exist, no pathway passing the cutoff, a gene list without scores for GSEA, no network) are reported as one line starting with `error:` and the command exits with status 1. Add `--debug` (or set `SNV_DEBUG=1`) to see the full Python traceback, for example for a bug report.
 
 ## Input
 
@@ -91,18 +94,15 @@ The tools differ in the background, in the gene-set size limits and in which gen
 
 ### Why do two runs give slightly different figures?
 
-The pathways, edges and cluster memberships are the same on every run. Two things can differ between runs:
+They should not. For the same input, options and `--seed`, the pathways, edges, clusters, cluster labels and node positions are the same on every run, and the CSV tables are identical byte for byte. Setting `PYTHONHASHSEED` is no longer needed.
 
-* the label of a cluster whose top pathways have the same FDR
-* the exact positions of nodes
+When two pathways of a cluster have exactly the same FDR and size, the one with the stronger connections to other pathways comes first and names the cluster; a remaining tie is broken alphabetically.
 
-`--seed` fixes the random part of the layout, but Python also randomizes the order of some internal collections each time it starts. To get identical files on every run, fix that as well:
+What can still differ:
 
-```bash
-PYTHONHASHSEED=0 snv run degs.csv --library MSigDB_Hallmark_2020
-```
-
-For a Python script, set the variable when you start Python: `PYTHONHASHSEED=0 python my_script.py`.
+* `run_params.json` records the date and time of the run.
+* PDF and SVG files carry a creation date, so the files differ even when the drawing is the same.
+* A different `--seed`, or different versions of networkx, scikit-learn or umap-learn, can move nodes or change a map.
 
 ## Output
 

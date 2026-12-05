@@ -12,6 +12,8 @@ When you start from a gene list, each gene set is tested by over-representation 
 * **Multiple testing.** Benjamini–Hochberg FDR, over the tested gene sets.
 * **Direction.** When fold changes are given, genes with positive and negative values are tested as two separate lists, and each result is marked `up` or `down`. The FDR is computed within each list.
 
+With `--method gsea` a preranked GSEA is run on the full ranked table instead. A `--background` then restricts the ranked list to the background genes before scoring; it is not needed when the table already holds exactly the measured genes.
+
 ## Pathway network
 
 1. **Filter.** Keep pathways with FDR ≤ 0.05 (`--fdr`), up to the 100 most significant (`--max-pathways`).
@@ -25,13 +27,13 @@ When you start from a gene list, each gene set is tested by over-representation 
    overlap coefficient = |A ∩ B| / min(|A|, |B|)
    ```
 
-   An edge is drawn when the similarity is at least 0.375 (`--cutoff`). `--similarity jaccard` or `overlap` uses one coefficient alone. These are the EnrichmentMap defaults.
+   An edge is drawn when the similarity is at least 0.375 (`--cutoff`). `--similarity jaccard` or `overlap` uses one coefficient alone. The combined coefficient and the 0.375 cutoff are the EnrichmentMap default settings. With `--whole-library`, libraries with more than max(`--max-pathways`, 400) gene sets are trimmed to the enriched pathways plus the largest others.
 
 3. **Clusters.** Cluster the network with Markov clustering, MCL, with inflation 2.0. `--cluster louvain` uses Louvain community detection, and `--cluster components` makes each connected group a cluster. A pathway left on its own is not a cluster and is drawn without an outline. Clusters are numbered from the most significant.
 
 4. **Labels.** A cluster of three or more pathways is labeled with up to three informative words that occur in at least two of its pathway names, in the order they usually appear. Common words such as "regulation" or "pathway" are skipped. Smaller clusters, and clusters with no shared word, are labeled with their most significant pathway. This is similar to the WordCloud labels of AutoAnnotate.
 
-5. **Layout.** Each cluster is laid out on its own. The clusters are then packed so that they do not overlap and each label has room, like AutoAnnotate's "layout to prevent cluster overlap".
+5. **Layout.** Each cluster is laid out on its own: Kamada–Kawai for a connected cluster of up to 80 pathways, a spring layout for larger or disconnected clusters, a grid for clusters without edges. The clusters are then packed so that they do not overlap and each label has room, like AutoAnnotate's "layout to prevent cluster overlap".
 
 6. **Styling.**
 

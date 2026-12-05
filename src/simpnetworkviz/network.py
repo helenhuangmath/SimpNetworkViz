@@ -406,12 +406,21 @@ def cluster_graph(G: nx.Graph, method: str = "mcl", inflation: float = 2.0, reso
     """
     if method == "mcl":
         return mcl_clusters(G, inflation=inflation)
-    if method == "louvain":
-        return [set(c) for c in nx.community.louvain_communities(G, weight="weight", resolution=resolution, seed=seed)]
-    if method == "greedy":
-        return [set(c) for c in nx.community.greedy_modularity_communities(G, weight="weight", resolution=resolution)]
-    if method == "label_propagation":
-        return [set(c) for c in nx.community.asyn_lpa_communities(G, weight="weight", seed=seed)]
+    if method in ("louvain", "greedy", "label_propagation"):
+        # The community algorithms iterate over Python sets of nodes. With string node names that
+        # order changes with PYTHONHASHSEED; integer labels (in graph order) make it reproducible.
+        nodes = list(G.nodes)
+        H = nx.Graph()
+        H.add_nodes_from(range(len(nodes)))
+        index = {n: i for i, n in enumerate(nodes)}
+        H.add_edges_from((index[u], index[v], d) for u, v, d in G.edges(data=True))
+        if method == "louvain":
+            comms = nx.community.louvain_communities(H, weight="weight", resolution=resolution, seed=seed)
+        elif method == "greedy":
+            comms = nx.community.greedy_modularity_communities(H, weight="weight", resolution=resolution)
+        else:
+            comms = nx.community.asyn_lpa_communities(H, weight="weight", seed=seed)
+        return [{nodes[i] for i in c} for c in comms]
     if method == "hierarchical":
         if sets is None:
             raise ValueError("hierarchical clustering needs the gene sets of the nodes")
@@ -453,17 +462,23 @@ def _named_groups(method: str, clusters: List[set], names: Dict[str, str], categ
     return out
 
 
-def _rank_groups(clusters: List[set], score, min_cluster_size: int, keep=()) -> Tuple[Dict[str, int], List[List[str]]]:
+def _rank_groups(clusters: List[set], score, min_cluster_size: int, keep=(),
+                 tiebreak=None) -> Tuple[Dict[str, int], List[List[str]]]:
     """Order clusters by size then significance; clusters < min size get id 0.
 
     ``keep``: clusters (frozensets) that stay a group whatever their size, e.g.
     a category or theme with a single pathway.
+
+    Members are ordered by ``score`` (best first). Equal scores are ordered by
+    ``tiebreak(node)`` (smaller first) and then by name, never by the iteration
+    order of a set, so the result does not depend on ``PYTHONHASHSEED``.
     """
-    clusters = sorted(clusters, key=lambda c: (-len(c), -max(score(n) for n in c), sorted(c)[0]))
+    tiebreak = tiebreak or (lambda n: 0)
+    clusters = sorted(clusters, key=lambda c: (-len(c), -max(score(n) for n in c), sorted(str(n) for n in c)[0]))
     groups, ordered = {}, []
     gid = 0
     for c in clusters:
-        members = sorted(c, key=lambda n: -score(n))
+        members = sorted(c, key=lambda n: (-score(n), tiebreak(n), str(n)))
         if len(c) >= min_cluster_size or frozenset(c) in keep:
             gid += 1
             ordered.append(members)
@@ -604,7 +619,11 @@ def build_pathway_network(
                              sets=sets, metric=similarity_metric, threshold=hierarchical_threshold,
                              categories=categories, themes=themes, names=names)
     named = _named_groups(cluster_method, clusters, names, categories, themes)
-    groups, ordered = _rank_groups(clusters, score, min_cluster_size, keep=set(named))
+    # Equally significant pathways: the better connected one (higher weighted degree) leads its cluster
+    # and names it; then alphabetical. This keeps labels identical from run to run.
+    degree = dict(G.degree(weight="weight"))
+    groups, ordered = _rank_groups(clusters, score, min_cluster_size, keep=set(named),
+                                   tiebreak=lambda n: -round(float(degree.get(n, 0.0)), 6))
     labels = {}
     for gid, members in enumerate(ordered, start=1):
         labels[gid] = named.get(frozenset(members)) or annotate_cluster(
@@ -844,7 +863,8 @@ def build_gene_network(
         try:
             edges = fetch_string_edges(genes, species=string_species, required_score=string_score)
         except Exception as exc:  # network errors, API changes
-            raise RuntimeError(f"Could not query STRING ({exc}). Use mode='shared' for an offline gene network.") from exc
+            raise RuntimeError(f"Could not query STRING ({type(exc).__name__}: no internet connection or the server did "
+                               "not answer). Use the offline gene network instead: --gene-network shared (mode='shared').") from exc
         for a, b, s in edges:
             G.add_edge(a, b, weight=s, string_score=s)
         kind = "gene"

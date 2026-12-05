@@ -60,8 +60,9 @@ with plain `snv map` on the concatenated GMT; the PDFs color the points by datab
 databases relate: GO BP forms the bulk, Reactome and KEGG sit inside the matching GO regions, GO MF and GO CC
 occupy their own areas because they describe functions and locations rather than processes.
 
-Each folder contains, per collection, `<collection>_map_tsne.csv`, `<collection>_map_umap.csv` and a PDF
-of each, plus `category_maps.csv` (index) and `category_maps.pdf` (all panels side by side).
+Each folder contains, per collection, `<collection>_map_tsne.csv` and `<collection>_map_umap.csv`, plus
+`category_maps.csv` (index) and `category_maps.pdf` (all panels side by side). The PDF and HTML renderings
+of the single maps are not kept in the repository; `snv map` writes them again next to each CSV.
 
 ## Use
 

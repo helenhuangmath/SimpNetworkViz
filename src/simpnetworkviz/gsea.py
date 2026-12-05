@@ -61,6 +61,7 @@ def gsea_prerank(
     weight: float = 1.0,
     seed: int = 0,
     fdr_method: str = "bh",
+    background: Optional[Iterable[str]] = None,
 ) -> pd.DataFrame:
     """Preranked GSEA.
 
@@ -75,11 +76,23 @@ def gsea_prerank(
     weight : exponent on the scores (1 = classic weighted GSEA, 0 = plain KS)
     fdr_method : ``"bh"`` (Benjamini-Hochberg over the empirical p-values, as
         ``fgsea`` reports) or ``"gsea"`` (the original NES-based FDR q-value)
+    background : optional gene universe. The ranked list is restricted to
+        these genes before scoring (ranked genes outside it are dropped), so
+        ``query_size``/``background_size`` report the genes actually used. A
+        preranked test needs no background when the ranking already holds
+        exactly the measured genes.
 
     Returns the standard enrichment table. ``genes`` holds the leading-edge
     genes, ``overlap`` their number, ``direction`` the sign of the NES.
     """
     s = _as_ranking(ranking)
+    if background is not None:
+        universe = {normalize_gene(str(g)) for g in background}
+        n_all = len(s)
+        s = s[s.index.isin(universe)]
+        if s.empty:
+            raise ValueError(f"None of the {n_all} ranked genes is in the background ({len(universe)} genes). "
+                             "Check that both use the same gene identifiers.")
     genes = np.array(s.index)
     scores = np.abs(s.values.astype(float)) ** weight
     N = len(genes)

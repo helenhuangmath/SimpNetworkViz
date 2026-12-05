@@ -146,11 +146,11 @@ Gene network: 145 genes, 177 edges
 
 All six pathways are drawn. There is no enrichment test, so there is no FDR, no red/blue coloring and no FDR cutoff. Three of the pathways overlap enough to form a cluster, and the other three stay single nodes:
 
-[![Pathway network from a pathway list](../images/tutorial/pathways_network.png)](../images/tutorial/pathways_network.png)
+[<img src="../images/tutorial/pathways_network.png" alt="Pathway network from a pathway list" width="60%">](../images/tutorial/pathways_network.png)
 
 With `--gene-network cnet`, the gene network is a gene–pathway plot, saved as `gene_network.png`. Because no gene list was given, it shows the full gene sets:
 
-[![Gene–pathway network from a pathway list](../images/tutorial/pathways_cnet.png)](../images/tutorial/pathways_cnet.png)
+[<img src="../images/tutorial/pathways_cnet.png" alt="Gene–pathway network from a pathway list" width="60%">](../images/tutorial/pathways_cnet.png)
 
 ### Step 3: Restrict to your genes
 

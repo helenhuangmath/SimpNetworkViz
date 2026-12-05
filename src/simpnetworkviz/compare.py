@@ -24,6 +24,7 @@ def compare_conditions(
     background: Optional[Iterable[str]] = None,
     method: str = "ora",
     split_updown: bool = True,
+    species: str = "human",
     **kwargs,
 ) -> pd.DataFrame:
     """Run enrichment for every condition and stack the results.
@@ -35,11 +36,14 @@ def compare_conditions(
         (DataFrame or path, used as is) or a path to a gene list.
     method : ``"ora"`` (hypergeometric test) or ``"gsea"`` (preranked GSEA;
         every condition then needs scores)
+    background : gene universe for the ORA test; with ``method="gsea"`` every
+        ranked list is restricted to these genes
+    species : ``"human"``/``"mouse"``, for ``"msigdb:NAME"`` gene sets
     kwargs : passed to :func:`enrich` or :func:`gsea_prerank`
 
     Returns the standard enrichment table plus a ``condition`` column.
     """
-    gs = gene_sets if isinstance(gene_sets, dict) else load_gene_sets(gene_sets)
+    gs = gene_sets if isinstance(gene_sets, dict) else load_gene_sets(gene_sets, species=species)
     parts = []
     for name, genes in conditions.items():
         if isinstance(genes, str):
@@ -49,9 +53,13 @@ def compare_conditions(
         if isinstance(genes, pd.DataFrame):
             table = genes if {"pathway", "fdr", "genes"} <= set(genes.columns) else read_enrichment(genes)
         elif method == "gsea":
-            from .gsea import gsea_prerank
+            from .gsea import gsea_prerank, has_scores
 
-            table = gsea_prerank(genes, gs, **kwargs)
+            scored = genes.notna().any() if isinstance(genes, pd.Series) else has_scores(genes)
+            if not scored:
+                raise ValueError(f"GSEA needs a ranked table for condition {str(name)!r}: gene + statistic "
+                                 "(log2FC, t, stat ...) for all measured genes.")
+            table = gsea_prerank(genes, gs, background=background, **kwargs)
         else:
             table = _ora(genes, gs, background, split_updown, **kwargs)
         table = table.copy()

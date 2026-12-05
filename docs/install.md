@@ -47,7 +47,8 @@ pip install -e .
 | Extra | Install with | What it adds |
 |---|---|---|
 | `gui` | `pip install -e ".[gui]"` | The point-and-click web app, [`snv gui`](commands/gui.md) |
-| `test` | `pip install -e ".[test]"` | pytest, to run the test suite |
+| `map` | `pip install -e ".[map]"` | umap-learn and scikit-learn, for the pathway map (`snv map`, `--map`) |
+| `test` | `pip install -e ".[test]"` | pytest, gseapy and scikit-learn, to run the test suite |
 
 ## Check the install
 
@@ -56,9 +57,10 @@ snv --version
 snv demo
 ```
 
-`snv demo` runs offline on the bundled demo data and writes its figures and tables to `demo_output/`. It should end like this:
+`snv demo` runs offline on the bundled demo data and writes its figures and tables to `demo_output/`. It uses a similarity cutoff of 0.3 (the default of `snv run` is 0.375) because the bundled gene sets are shortened. It should end like this:
 
 ```text
+Demo: 88 genes, bundled gene sets, similarity cutoff 0.3 (the default of 'snv run' is 0.375)
 Pathway network: 17 pathways, 16 edges, 5 clusters
 ...
 Gene network: 88 genes, 893 edges
@@ -75,4 +77,4 @@ pip install --upgrade git+https://github.com/helenhuangmath/SimpNetworkViz   # u
 pip uninstall simpnetworkviz                                                 # remove
 ```
 
-Downloaded gene-set libraries are cached in `~/.cache/simpnetworkviz`. Delete that folder to free the space or to force a fresh download.
+Downloaded gene-set libraries are cached in `~/.cache/simpnetworkviz`, or in the folder named by the environment variable `SIMPNETWORKVIZ_CACHE` (useful on clusters with a small home quota). Delete that folder to free the space or to force a fresh download.

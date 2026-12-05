@@ -125,10 +125,11 @@ def markers_to_conditions(
         df = read_marker_table(markers)
     if clusters is not None:
         wanted = {str(c) for c in clusters}
-        df = df[df["cluster"].isin(wanted)]
-        missing = wanted - set(df["cluster"])
+        available = sorted(set(df["cluster"].astype(str)))
+        missing = wanted - set(available)
         if missing:
-            raise ValueError(f"Clusters not in the marker table: {sorted(missing)}. Available: {sorted(set(df['cluster']))}")
+            raise ValueError(f"Clusters not in the marker table: {sorted(missing)}. Available: {available}")
+        df = df[df["cluster"].astype(str).isin(wanted)]
     if padj_cutoff is not None and df["padj"].notna().any():
         df = df[df["padj"].isna() | (df["padj"] <= padj_cutoff)]
     if df["logfc"].notna().any():

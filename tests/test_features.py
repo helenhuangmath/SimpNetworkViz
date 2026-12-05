@@ -548,3 +548,59 @@ def test_write_map_html(pmap, gene_sets, gene_values, tmp_path):
     res = snv.run_pipeline(genes=gene_values, gene_sets=gene_sets, outdir=str(tmp_path / "run"), similarity_cutoff=0.3,
                            pathway_map=str(tmp_path / "m.csv"), formats=("csv", "html"), gene_network_mode=None)
     assert os.path.exists(res["files"]["pathway_map"]["html"])
+
+
+def test_map_view_option(gene_sets, gene_values, tmp_path, capsys):
+    """--map-view / map_method: the library map is built in the run, not read from a file."""
+    pytest.importorskip("sklearn")
+    out = tmp_path / "o"
+    small = dict(min_size=5, n_neighbors=5, min_cluster_label=2)
+    res = snv.run_pipeline(genes=gene_values, gene_sets=gene_sets, outdir=str(out), similarity_cutoff=0.3, map_method="tsne",
+                           map_kwargs=small, map_style="nature", formats=("pdf", "csv", "html"), gene_network_mode=None)
+    for name in ("pathway_map.pdf", "pathway_map.html", "pathway_map_hits.csv", "pathway_map_regions.csv", "library_map_tsne.csv"):
+        assert (out / name).exists(), name
+    built = snv.load_map(out / "library_map_tsne.csv")
+    assert built.attrs["method"] == "tsne" and len(built) == sum(1 for v in gene_sets.values() if 5 <= len(set(v)) <= 500)
+    assert "HALLMARK_E2F_TARGETS" in set(res["pathway_map_hits"]["pathway"])
+    assert res["files"]["pathway_map"]["map"].endswith("library_map_tsne.csv")
+    # the saved map gives the same overlay with pathway_map; with a second map the files carry the map name
+    res2 = snv.run_pipeline(genes=gene_values, gene_sets=gene_sets, outdir=str(tmp_path / "o2"), similarity_cutoff=0.3,
+                            pathway_map=str(out / "library_map_tsne.csv"), map_method=["tsne"], map_kwargs=small,
+                            formats=("pdf", "csv"), gene_network_mode=None)
+    assert sorted(k for k in res2["files"] if k.startswith("pathway_map")) == ["pathway_map", "pathway_map_given", "pathway_map_tsne"]
+    assert (tmp_path / "o2" / "pathway_map_given.pdf").exists() and (tmp_path / "o2" / "pathway_map_tsne_hits.csv").exists()
+    pd.testing.assert_frame_equal(pd.read_csv(tmp_path / "o2" / "pathway_map_given_hits.csv"), pd.read_csv(out / "pathway_map_hits.csv"))
+    for bad in (dict(map_method="pca"), dict(map_method="tsne", map_style="science"), dict(map_method="tsne", map_js_path=str(tmp_path / "no.js"))):
+        with pytest.raises((ValueError, FileNotFoundError)):
+            snv.run_pipeline(genes=gene_values, gene_sets=gene_sets, outdir=str(tmp_path / "bad"), **bad)
+    assert not (tmp_path / "bad").exists()                        # nothing written when the options are wrong
+    with pytest.raises(ValueError, match="needs the gene sets"):
+        snv.run_pipeline(enrichment=res["enrichment"], gene_sets=None, outdir=str(tmp_path / "bad"), map_method="tsne")
+    # command line
+    cli = tmp_path / "cli"
+    rc = main(["run", demo_path("demo_genes.tsv"), "--library", "demo", "-o", str(cli), "--cutoff", "0.3", "--formats", "pdf,html,csv",
+               "--map-view", "tsne", "--map-style", "nature", "--gene-network", "none"])
+    printed = capsys.readouterr()
+    assert rc == 0, printed.err
+    assert (cli / "pathway_map.pdf").exists() and (cli / "library_map_tsne.csv").exists() and "pathway_map.html" in printed.out
+    with pytest.raises(SystemExit, match="--plotly-js file not found"):
+        main(["run", demo_path("demo_genes.tsv"), "--library", "demo", "-o", str(tmp_path / "c2"), "--map-view", "tsne",
+              "--plotly-js", str(tmp_path / "no.js")])
+    assert not (tmp_path / "c2").exists()
+
+
+def test_map_nature_style(pmap, gene_sets, gene_values, tmp_path):
+    table = snv.analyze_genes(gene_values, gene_sets)
+    fig = snv.plot_pathway_map(pmap, table, tmp_path / "one.pdf", style="nature")
+    assert abs(fig.get_figwidth() - 183 / 25.4) < 1e-6 and (tmp_path / "one.pdf").exists()
+    ax = fig.axes[0]
+    assert max(t.get_fontsize() for t in ax.texts) <= 7 and len(ax.child_axes) == 1    # small text, a color bar
+    assert not any("gene sets" in t.get_text() for t in ax.texts)                      # no run details in the figure
+    cmp_table = snv.compare_conditions({"a": list(gene_values)[:40], "b": list(gene_values)[20:]}, gene_sets)
+    fig = snv.plot_pathway_map(pmap, cmp_table, tmp_path / "two.png", style="nature", title="A vs B")
+    assert [t.get_text() for t in fig.axes[0].get_legend().get_texts()] == ["a", "b"]
+    assert fig.axes[0].get_title(loc="left") == "A vs B"
+    plain = snv.plot_pathway_map(pmap, table)                     # the default style is unchanged
+    assert plain.get_figwidth() == 11.0 and any("gene sets" in t.get_text() for t in plain.axes[0].texts)
+    with pytest.raises(ValueError, match="Unknown map style"):
+        snv.plot_pathway_map(pmap, table, style="science")
