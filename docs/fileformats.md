@@ -76,6 +76,45 @@ Interferon gamma response
 
 Names are matched against the gene sets ignoring case and punctuation, so `G2M checkpoint` matches `HALLMARK_G2M_CHECKPOINT`.
 
+### TF network tables
+
+Input of [`snv tfnet`](commands/tfnet.md) and the `plot_tf_*` functions. CSV or TSV, plain or `.gz`; a file ending in `.csv` is read as comma-separated, anything else as tab-separated. Columns are found by name, and extra columns are ignored.
+
+**TF table**: one row per TF and cell type.
+
+| Column | Needed | Description |
+|---|---|---|
+| `tf` | yes | TF name |
+| `importance` | yes | Score that ranks the TFs within a cell type; higher is more important. Another column can be chosen with `--score` |
+| `block` | for several cell types | Cell type, or any other grouping (cell type and condition). It is the panel title. Left out, the table is one cell type |
+| `rank` | no | Rank within the cell type. Computed from the score when absent |
+| `module` | no | Module of the TF in that cell type: an integer, 0 for none, or a name. Sets the node color and the order on the circle |
+| `n_targets` | no | Number of targets; sets the node size |
+| `line` | no | `E` adds a `*` to the TF name. Use it to mark TFs scored by a second, weaker line of evidence |
+| `n_tf_up`, `n_tf_down`, `n_gene_up`, `n_gene_down`, `n_partners` | for the bar panels | Regulated TFs and genes by direction, and the number of collaborating TFs |
+
+**Partner table**: one row per TF pair, within a cell type.
+
+| Column | Needed | Description |
+|---|---|---|
+| `tf_a`, `tf_b` | yes | The two TFs |
+| `block` | for several cell types | Cell type, as in the TF table |
+| `partner` | no | `True` when the two TFs collaborate (a grey line). Default: `True` for every row |
+| `n_shared` | no | Shared targets; sets the line width |
+| `p_shared` | no | P-value of the overlap; when a circle has more lines than it can show, the smallest are kept |
+| `partner_sign` | no | Negative draws a dashed line (the two TFs move in opposite directions) |
+| `r` | no | Correlation of the two TFs, between -1 and 1, for example of their activities across cells. It ranks the partners of a TF in the [partner list](commands/tfnet.md#the-partner-list) and sets the line width in the partner network. When `p_shared` or `partner_sign` is absent it is filled in from `r` |
+| `a_regulates_b`, `b_regulates_a` | no | A number draws an arrow from one TF to the other: positive is orange (up), negative is blue (down). Empty means no arrow |
+
+**Edge table**: one row per TF-to-target link, within a cell type.
+
+| Column | Needed | Description |
+|---|---|---|
+| `tf`, `target` | yes | Regulator and target |
+| `beta` | yes, or `effect` | Signed strength of the link. Instead, an `effect` column with `up` / `down` |
+| `block` | for several cell types | Cell type, as in the TF table |
+| `target_is_tf` | no | `True` when the target is itself a TF. Default: the target is a TF of either table |
+
 ## Output tables
 
 ### enrichment.csv

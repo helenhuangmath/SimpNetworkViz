@@ -17,6 +17,10 @@ from .layout import FONT_SCALE
 # With enlarged fonts a cluster name at the canvas edge can reach past it: save the whole drawing.
 _SAVE_KW = {"bbox_inches": "tight", "pad_inches": 0.2} if FONT_SCALE > 1 else {}
 
+#: Figure formats (written by matplotlib) and every output format a run can write.
+IMAGE_FORMATS = ("png", "pdf", "svg", "jpg", "tif", "tiff", "eps")
+OUTPUT_FORMATS = IMAGE_FORMATS + ("html", "cyjs", "graphml", "csv")
+
 PX_PER_UNIT = 100.0
 CYTOSCAPE_JS_CDN = [
     "https://cdn.jsdelivr.net/npm/cytoscape@3.30.2/dist/cytoscape.min.js",
@@ -417,7 +421,7 @@ def save_all(net, outdir, prefix: str = "network", formats: Sequence[str] = ("pd
     os.makedirs(outdir, exist_ok=True)
     base = os.path.join(outdir, prefix)
     out = {}
-    img = [f for f in formats if f in ("png", "pdf", "svg", "jpg", "tif", "tiff", "eps")]
+    img = [f for f in formats if f in IMAGE_FORMATS]
     if img:
         fig = net.plot(None, color_by=color_by, title=title, **plot_kwargs)
         for f in img:

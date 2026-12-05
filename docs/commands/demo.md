@@ -17,7 +17,7 @@ snv demo                    # writes to demo_output/
 snv demo -o my_demo --dpi 150
 ```
 
-`snv demo` is equivalent to running [`snv run`](run.md) on the bundled gene list with `--library demo --cutoff 0.3`.
+`snv demo` is equivalent to running [`snv run`](run.md) on the bundled gene list with `--library demo --cutoff 0.3`. The cutoff is lower than the general default of 0.375 because the bundled gene sets are shortened to 20–34 genes and overlap less than full pathways; the command prints the cutoff it uses. With the default cutoff the same data give 17 pathways, 10 edges and 7 clusters instead of 17, 16 and 5.
 
 ## Command-line options
 
@@ -36,6 +36,10 @@ snv demo -o my_demo --dpi 150
 * `--cytoscape-js FILE`
 
   A local copy of `cytoscape.min.js` to embed in the HTML viewer.
+
+* `--debug`
+
+  Show the full Python traceback if the command fails. Without it an error is one line.
 
 ## Output
 

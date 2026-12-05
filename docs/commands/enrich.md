@@ -32,13 +32,17 @@ The test is over-representation analysis: a hypergeometric test for each gene se
 
   Required. A gene list, in the same format as for [`run`](run.md#input).
 
-* `--library NAME`, `--gmt FILE`
+* `--library NAME`, `--gmt FILE`, `--msigdb COLLECTION`
 
-  The gene sets. One of the two is required. They work as in [`run`](run.md#input).
+  The gene sets. One of them is required. They work as in [`run`](run.md#input). `--species human|mouse` chooses the MSigDB collection for `--msigdb`.
+
+* `--method {ora,gsea}`
+
+  `ora` (default) is the over-representation test described above. `gsea` runs a preranked GSEA and needs a table with a statistic for all measured genes; `--permutations` sets the number of gene permutations (default 1000), and the size defaults become 15 and 500.
 
 * `--background FILE`
 
-  The gene universe. Without it, the universe is every gene in the gene sets.
+  The gene universe. Without it, the universe is every gene in the gene sets. With `--method gsea` the ranked list is restricted to the background genes before scoring.
 
 * `--min-size INT`, `--max-size INT`
 
@@ -61,3 +65,5 @@ The command prints a one-line summary:
 ```text
 20 pathways tested with overlap, 17 with FDR <= 0.05 -> enrichment.csv
 ```
+
+With `--method gsea` the line reads `N pathways tested, M with FDR <= 0.05`.

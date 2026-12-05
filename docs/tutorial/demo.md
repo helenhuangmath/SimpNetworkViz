@@ -17,6 +17,7 @@ snv demo
 The command prints a summary and writes everything to `demo_output/`:
 
 ```text
+Demo: 88 genes, bundled gene sets, similarity cutoff 0.3 (the default of 'snv run' is 0.375)
 Pathway network: 17 pathways, 16 edges, 5 clusters
   [ 1] Extracellular matrix organization  (5 pathways)
   [ 2] Mitotic checkpoint  (3 pathways)
@@ -29,7 +30,7 @@ Results written to .../demo_output/
 ```
 
 :::{note}
-Cluster 1 may be labeled "Epithelial mesenchymal transition" on your machine. Its two top pathways have the same FDR, and the tie can break either way. See [Why do two runs give slightly different figures?](../qa.md#why-do-two-runs-give-slightly-different-figures)
+`snv demo` draws edges at a similarity of 0.3 instead of the general default of 0.375, because the bundled gene sets are shortened and overlap less than full pathways. `snv run` on the same file with the default cutoff gives 17 pathways, 10 edges and 7 clusters.
 :::
 
 ## Step 2: Look at the enrichment table
@@ -52,7 +53,7 @@ Even in this small example the table is redundant: G2M checkpoint, E2F targets a
 
 Open `demo_output/pathway_network.png`.
 
-[![Demo pathway network](../images/tutorial/demo_pathway_network.png)](../images/tutorial/demo_pathway_network.png)
+[<img src="../images/tutorial/demo_pathway_network.png" alt="Demo pathway network" width="60%">](../images/tutorial/demo_pathway_network.png)
 
 How to read it:
 
@@ -66,13 +67,13 @@ The 17 significant pathways collapse into five themes. Proliferation (mitotic ch
 
 The same themes are listed in `pathway_network_clusters.csv`, one row per cluster with its members, and ranked in `cluster_barplot.png`:
 
-[![Cluster bar plot](../images/tutorial/demo_cluster_barplot.png)](../images/tutorial/demo_cluster_barplot.png)
+[<img src="../images/tutorial/demo_cluster_barplot.png" alt="Cluster bar plot" width="60%">](../images/tutorial/demo_cluster_barplot.png)
 
 ## Step 4: Read the gene networks
 
 Open `demo_output/gene_network.png`.
 
-[![Demo gene network](../images/tutorial/demo_gene_network.png)](../images/tutorial/demo_gene_network.png)
+[<img src="../images/tutorial/demo_gene_network.png" alt="Demo gene network" width="60%">](../images/tutorial/demo_gene_network.png)
 
 * **Node:** one of your genes. Its color is the log2FC, and its size is the number of pathways it belongs to.
 * **Edge:** the two genes belong to the same pathway.
@@ -80,7 +81,7 @@ Open `demo_output/gene_network.png`.
 
 `gene_pathway_network.png` shows the same genes another way, as a gene–pathway ("cnet") plot. Each gene is linked to the pathways it belongs to, which shows the genes that bridge several pathways:
 
-[![Demo gene–pathway network](../images/tutorial/demo_gene_pathway_network.png)](../images/tutorial/demo_gene_pathway_network.png)
+[<img src="../images/tutorial/demo_gene_pathway_network.png" alt="Demo gene–pathway network" width="60%">](../images/tutorial/demo_gene_pathway_network.png)
 
 ## Step 5: Explore the interactive viewer
 

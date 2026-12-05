@@ -1,0 +1,119 @@
+Naive	Tcf7
+Naive	Lef1
+Naive	Klf2
+Naive	Foxo1
+Naive	Bach2
+Naive	Foxp1
+Naive	Satb1
+Naive	Id3
+Teff, Arm	Tbx21
+Teff, Arm	Prdm1
+Teff, Arm	Id2
+Teff, Arm	Zeb2
+Teff, Arm	Runx3
+Teff, Arm	Batf
+Teff, Arm	Irf4
+Teff, Arm	Stat4
+Teff, Arm	Eomes
+Teff, Cl13	Tbx21
+Teff, Cl13	Prdm1
+Teff, Cl13	Id2
+Teff, Cl13	Zeb2
+Teff, Cl13	Runx3
+Teff, Cl13	Batf
+Teff, Cl13	Irf4
+Teff, Cl13	Stat4
+Teff, Cl13	Eomes
+CTL, Arm	Tbx21
+CTL, Arm	Zeb2
+CTL, Arm	Prdm1
+CTL, Arm	Id2
+CTL, Arm	Klf2
+CTL, Arm	Klf3
+CTL, Arm	Runx3
+Tmem precursor, Arm	Tcf7
+Tmem precursor, Arm	Id3
+Tmem precursor, Arm	Bcl6
+Tmem precursor, Arm	Eomes
+Tmem precursor, Arm	Foxo1
+Tmem precursor, Arm	Bach2
+Tmem precursor, Arm	Zeb1
+Tmem precursor, Arm	Myb
+Tmem precursor, Arm	Stat3
+Tmem precursor, Cl13	Tcf7
+Tmem precursor, Cl13	Id3
+Tmem precursor, Cl13	Bcl6
+Tmem precursor, Cl13	Eomes
+Tmem precursor, Cl13	Foxo1
+Tmem precursor, Cl13	Bach2
+Tmem precursor, Cl13	Zeb1
+Tmem precursor, Cl13	Myb
+Tmem precursor, Cl13	Stat3
+Tmem transitional, Arm	Eomes
+Tmem transitional, Arm	Tcf7
+Tmem transitional, Arm	Foxo1
+Tmem transitional, Arm	Zeb1
+Tmem transitional, Arm	Id3
+Tmem transitional, Arm	Tbx21
+Tmem transitional, Arm	Runx3
+Tmem, Arm	Tcf7
+Tmem, Arm	Lef1
+Tmem, Arm	Eomes
+Tmem, Arm	Foxo1
+Tmem, Arm	Bach2
+Tmem, Arm	Id3
+Tmem, Arm	Bcl6
+Tmem, Arm	Zeb1
+Tmem, Arm	Klf2
+Tmem, Arm	Stat3
+Proliferating, Cl13	E2f1
+Proliferating, Cl13	E2f2
+Proliferating, Cl13	Myc
+Proliferating, Cl13	Mybl2
+Proliferating, Cl13	Foxm1
+Proliferating, Cl13	Irf4
+Proliferating, Cl13	Batf
+Proliferating, Cl13	Ezh2
+Teff-like, Cl13	Batf
+Teff-like, Cl13	Irf4
+Teff-like, Cl13	Tbx21
+Teff-like, Cl13	Nfatc1
+Teff-like, Cl13	Runx3
+Teff-like, Cl13	Prdm1
+Teff-like, Cl13	Id2
+Teff-like, Cl13	Tox
+Tex progenitor, Cl13	Tcf7
+Tex progenitor, Cl13	Tox
+Tex progenitor, Cl13	Bach2
+Tex progenitor, Cl13	Myb
+Tex progenitor, Cl13	Bcl6
+Tex progenitor, Cl13	Id3
+Tex progenitor, Cl13	Lef1
+Tex progenitor, Cl13	Foxo1
+Tex intermediate, Cl13	Tbx21
+Tex intermediate, Cl13	Batf
+Tex intermediate, Cl13	Stat5a
+Tex intermediate, Cl13	Stat5b
+Tex intermediate, Cl13	Tox
+Tex intermediate, Cl13	Runx3
+Tex intermediate, Cl13	Irf4
+Tex intermediate, Cl13	Prdm1
+Tex KLR, Cl13	Zeb2
+Tex KLR, Cl13	Tbx21
+Tex KLR, Cl13	Klf2
+Tex KLR, Cl13	Klf3
+Tex KLR, Cl13	Id2
+Tex KLR, Cl13	Tox
+Tex KLR, Cl13	Runx3
+Tex terminal, Cl13	Tox
+Tex terminal, Cl13	Tox2
+Tex terminal, Cl13	Nr4a1
+Tex terminal, Cl13	Nr4a2
+Tex terminal, Cl13	Nr4a3
+Tex terminal, Cl13	Eomes
+Tex terminal, Cl13	Prdm1
+Tex terminal, Cl13	Nfatc1
+Tex terminal, Cl13	Nfatc2
+Tex terminal, Cl13	Irf4
+Tex terminal, Cl13	Batf
+Tex terminal, Cl13	Maf

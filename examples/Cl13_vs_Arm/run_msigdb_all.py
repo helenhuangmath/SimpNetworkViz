@@ -26,9 +26,11 @@ import warnings
 
 import matplotlib.pyplot as plt
 import pandas as pd
+from matplotlib.patches import Wedge
 
 import simpnetworkviz as snv
 from simpnetworkviz.pathmap import category_slug
+from simpnetworkviz.style import condition_color
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAPS = os.path.join(HERE, "..", "msigdb_maps")
@@ -40,6 +42,7 @@ ap.add_argument("--msigdb-dir", default=None, help="human only: folder with the 
 ap.add_argument("--out", default=None, help="default figures/msigdb_<species>")
 ap.add_argument("--fdr", type=float, default=0.05, help="FDR cutoff for the map overlays (networks use 0.05)")
 ap.add_argument("--map-fdr", default=None, help="per-collection override, e.g. 'ImmuneSigDB=1e-8,c7.all=1e-4'")
+ap.add_argument("--overview-only", action="store_true", help="only redraw the docs/images overview panels")
 args = ap.parse_args()
 warnings.simplefilter("ignore", UserWarning)
 SPECIES = snv.normalize_species(args.species)
@@ -93,6 +96,9 @@ print(f"{len(collections)} collections with maps:", ", ".join(collections))
 
 rows, panels = [], {}
 for cat, (gs, stem) in collections.items():
+    if args.overview_only:
+        panels[cat] = {m: snv.load_map(f"{stem}_{m}.csv") for m in ("tsne", "umap")}
+        continue
     slug = category_slug(cat)
     table = snv.compare_conditions(pooled, gs)
     within = snv.compare_conditions(cl13, gs)
@@ -133,29 +139,56 @@ for cat, (gs, stem) in collections.items():
     print(f"  {cat:<28} {row['sets']:>5} sets  hits Cl13/Arm {row['hits_Cl13']}/{row['hits_Arm']}  "
           f"network {row['network_sets']} sets {row['edges']} edges {row['clusters']} clusters  top Cl13 region: {row.get('top_region_Cl13', '')}")
 
-summary = pd.DataFrame(rows)
-summary.to_csv(os.path.join(args.out, "summary.csv"), index=False)
+if rows:
+    summary = pd.DataFrame(rows)
+    summary.to_csv(os.path.join(args.out, "summary.csv"), index=False)
 
-# overview: one panel per collection, pooled hits, t-SNE and UMAP as separate figures
+# overview: one panel per collection, pooled hits, t-SNE and UMAP as separate figures.
+# Sized for a full-width figure that is shown at half width in the docs: large type, equal square
+# panels, one shared legend, no per-panel footnotes (the set count is the panel subtitle).
+TITLE_PT, PANEL_PT, COUNT_PT, LEGEND_PT = 26, 20, 16, 20
+PANEL_IN, HEAD_IN, PIE_SCALE = 4.6, 1.95, 1.5
+METHOD_NAME = {"tsne": "t-SNE", "umap": "UMAP"}
 all_tables = pd.concat([snv.compare_conditions(pooled, gs) for gs, _ in collections.values()], ignore_index=True)
 for method in ("tsne", "umap"):
     cats = list(panels)
     ncol = 4
     nrow = -(-len(cats) // ncol)
-    fig, axes = plt.subplots(nrow, ncol, figsize=(4.6 * ncol, 4.4 * nrow), squeeze=False, facecolor="white")
+    height = HEAD_IN + nrow * PANEL_IN + (nrow - 1) * 0.95
+    fig, axes = plt.subplots(nrow, ncol, figsize=(PANEL_IN * ncol, height), squeeze=False, facecolor="white")
+    fig.subplots_adjust(left=0.01, right=0.99, bottom=0.01, top=1 - HEAD_IN / height, wspace=0.04, hspace=0.95 / PANEL_IN)
     for i, cat in enumerate(cats):
         ax = axes[i // ncol][i % ncol]
+        pmap = panels[cat][method]
         fdr = map_fdr.get(cat, args.fdr)
-        snv.plot_pathway_map(panels[cat][method], all_tables, None, fdr_cutoff=fdr, label_top=0, title=cat, width=4.6, ax=ax,
+        snv.plot_pathway_map(pmap, all_tables, None, fdr_cutoff=fdr, label_top=0, title=None, width=PANEL_IN, ax=ax,
                              show_region_labels=False)
-        if ax.get_legend() and i != ncol - 1:
+        if ax.get_legend():
             ax.get_legend().remove()
+        for t in list(ax.texts):  # the small per-panel footnote
+            t.remove()
+        for patch in ax.patches:  # larger pies, readable at half width
+            if isinstance(patch, Wedge):
+                patch.set_radius(patch.r * PIE_SCALE)
+        # the same square, centred window for every panel, so titles and panels line up
+        cx, cy = (pmap["x"].min() + pmap["x"].max()) / 2, (pmap["y"].min() + pmap["y"].max()) / 2
+        half = 0.54 * max(pmap["x"].max() - pmap["x"].min(), pmap["y"].max() - pmap["y"].min())
+        ax.set_xlim(cx - half, cx + half)
+        ax.set_ylim(cy - half, cy + half)
+        ax.set_title(cat, fontsize=PANEL_PT, pad=COUNT_PT + 12)
+        ax.text(0.5, 1.0, f"{len(pmap):,} gene sets", transform=ax.transAxes, ha="center", va="bottom",
+                fontsize=COUNT_PT, color="#555555")
     for j in range(len(cats), nrow * ncol):
         axes[j // ncol][j % ncol].axis("off")
-    fig.suptitle(f"Cl13 (TEX) vs Arm (TMEM) on the MSigDB {SPECIES} collections, {method.upper()} maps", fontsize=14, y=1.0)
-    fig.tight_layout()
+    fig.suptitle(f"Cl13 (TEX) vs Arm (TMEM) on the MSigDB {SPECIES} collections, {METHOD_NAME[method]} maps",
+                 fontsize=TITLE_PT, y=1 - 0.12 / height, va="top")
+    handles = [plt.Line2D([], [], marker="o", linestyle="", markersize=16, markerfacecolor=condition_color(i),
+                          markeredgecolor="#333333", label=f"Enriched in {c}") for i, c in enumerate(pooled)]
+    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 1 - 0.62 / height), ncol=len(handles),
+               frameon=False, fontsize=LEGEND_PT, handletextpad=0.3, columnspacing=2.5)
     fig.savefig(os.path.join(args.out, f"all_collections_{method}.pdf"), facecolor="white", bbox_inches="tight")
-    fig.savefig(os.path.join(IMG, f"msigdb_all_{SPECIES}_{method}.png"), dpi=100, facecolor="white", bbox_inches="tight")
+    fig.savefig(os.path.join(IMG, f"msigdb_all_{SPECIES}_{method}.png"), dpi=200, facecolor="white", bbox_inches="tight")
     plt.close(fig)
-print("\nSummary ->", os.path.join(args.out, "summary.csv"))
-print(summary[["collection", "sets", "on_map", "hits_Cl13", "hits_Arm", "network_sets", "edges", "clusters", "top_region_Cl13", "top_region_Arm"]].to_string(index=False))
+if rows:
+    print("\nSummary ->", os.path.join(args.out, "summary.csv"))
+    print(summary[["collection", "sets", "on_map", "hits_Cl13", "hits_Arm", "network_sets", "edges", "clusters", "top_region_Cl13", "top_region_Arm"]].to_string(index=False))

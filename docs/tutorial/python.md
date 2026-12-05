@@ -69,7 +69,7 @@ pnet.cluster_table()[["cluster", "label", "n_nodes"]]
 
 ```text
  cluster                             label  n_nodes
-       1 Epithelial mesenchymal transition        5
+       1 Extracellular matrix organization        5
        2                Mitotic checkpoint        3
        3                       E2F targets        3
        4               Interferon response        3
@@ -100,7 +100,7 @@ pnet.cluster_table()
 ```
 
 :::{note}
-Cluster 1 may be labeled "Extracellular matrix organization" on your machine, because its two top pathways tie on FDR. See [Why do two runs give slightly different figures?](../qa.md#why-do-two-runs-give-slightly-different-figures)
+The two top pathways of cluster 1 have the same FDR and size. The better connected one, "Extracellular matrix organization", names the cluster. See [Do two runs give the same result?](../qa.md#why-do-two-runs-give-slightly-different-figures)
 :::
 
 ## Step 5: Plot and export the pathway network
@@ -125,6 +125,14 @@ pnet.to_graphml("pathway_network.graphml")
 snv.plot_cluster_barplot(pnet, "cluster_barplot.png")
 ```
 
+[<img src="../images/tutorial/py_cluster_barplot.png" alt="Cluster bar plot" width="60%">](../images/tutorial/py_cluster_barplot.png)
+
+The bar plot ranks the clusters by their most significant pathway.
+
+[<img src="../images/tutorial/py_pathway_network_html.png" alt="Interactive pathway network viewer" width="60%">](../images/tutorial/py_pathway_network_html.png)
+
+`pathway_network.html` opened in a browser: drag nodes or clusters, search for a pathway or gene, and click a node or cluster for its details.
+
 Or write everything at once, as the command line does:
 
 ```python
@@ -140,6 +148,8 @@ pnet.group_labels[1] = "ECM remodelling"
 pnet.plot("pathway_network_renamed.png", color_by="cluster")
 ```
 
+[<img src="../images/tutorial/py_pathway_network_renamed.png" alt="Pathway network with cluster 1 renamed" width="60%">](../images/tutorial/py_pathway_network_renamed.png)
+
 ## Step 6: Build the gene networks
 
 A gene network is built from the pathway network, so it knows the clusters. Use all clusters, or pick some with `clusters=`:
@@ -150,7 +160,7 @@ gnet.graph.number_of_nodes(), gnet.graph.number_of_edges()    # (35, 470)
 gnet.plot("gene_network.pdf")
 ```
 
-[![Gene network for clusters 2 and 3](../images/tutorial/py_gene_network_2_3.png)](../images/tutorial/py_gene_network_2_3.png)
+[<img src="../images/tutorial/py_gene_network_2_3.png" alt="Gene network for clusters 2 and 3" width="60%">](../images/tutorial/py_gene_network_2_3.png)
 
 Each gene sits in the cluster it belongs to most, under the same color and label as in the pathway figure. `gene_values=genes` colors the nodes by fold change.
 
@@ -170,7 +180,7 @@ cnet.graph.number_of_nodes(), cnet.graph.number_of_edges()    # (21, 39)
 cnet.plot("gene_pathway_network.pdf")
 ```
 
-[![Gene–pathway network for cluster 4](../images/tutorial/py_cnet_4.png)](../images/tutorial/py_cnet_4.png)
+[<img src="../images/tutorial/py_cnet_4.png" alt="Gene–pathway network for cluster 4" width="60%">](../images/tutorial/py_cnet_4.png)
 
 For STRING, set the species with `string_species=`: 9606 for human, 10090 for mouse.
 
@@ -179,6 +189,8 @@ To put the pathway network and a gene network side by side in one two-panel figu
 ```python
 snv.plot_pathway_gene_network(pnet, gnet, "pathway_gene_network.pdf")
 ```
+
+[<img src="../images/tutorial/py_pathway_gene_network.png" alt="Pathway network and gene network side by side" width="60%">](../images/tutorial/py_pathway_gene_network.png)
 
 ## All steps in one call
 
@@ -189,6 +201,14 @@ res = snv.run_pipeline(genes=genes, gene_sets="demo", outdir="snv_output", simil
 sorted(res)
 # ['enrichment', 'files', 'gene_network', 'gene_pathway_network', 'pathway_network']
 ```
+
+The four figures it writes into `snv_output`:
+
+| Pathway network | Gene network |
+|---|---|
+| [![](../images/tutorial/demo_pathway_network.png)](../images/tutorial/demo_pathway_network.png) | [![](../images/tutorial/demo_gene_network.png)](../images/tutorial/demo_gene_network.png) |
+| **Gene–pathway network** | **Cluster bar plot** |
+| [![](../images/tutorial/demo_gene_pathway_network.png)](../images/tutorial/demo_gene_pathway_network.png) | [![](../images/tutorial/demo_cluster_barplot.png)](../images/tutorial/demo_cluster_barplot.png) |
 
 It returns the enrichment table and the `Network` objects, so you can keep working with them. To start from a table or a pathway list, pass `enrichment=` or `pathways=` in place of `genes=`.
 

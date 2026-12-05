@@ -117,7 +117,10 @@ def fetch_msigdb(collection: str, species: str = "human", release: str = MSIGDB_
         return read_gmt(cache)
     sp = normalize_species(species)
     url = MSIGDB_URL.format(release=release, code=SPECIES[sp]["msigdb"], file=stem.split(".v")[0])
-    resp = requests.get(url, timeout=timeout)
+    try:
+        resp = requests.get(url, timeout=timeout)
+    except requests.exceptions.RequestException as exc:
+        raise DownloadError(_download_hint(f"MSigDB collection {collection!r} ({sp})", cache, exc)) from exc
     if resp.status_code != 200:
         raise ValueError(f"MSigDB download failed ({resp.status_code}) for {url}. Check the release ({release}) "
                          "or download the GMT from https://www.gsea-msigdb.org/gsea/msigdb and pass it with --gmt.")
@@ -127,6 +130,16 @@ def fetch_msigdb(collection: str, species: str = "human", release: str = MSIGDB_
     cache.parent.mkdir(parents=True, exist_ok=True)
     write_gmt(gene_sets, cache, description=f"MSigDB {collection} {sp} {release}")
     return gene_sets
+
+
+class DownloadError(RuntimeError):
+    """A gene-set library could not be downloaded (no internet, or the server did not answer)."""
+
+
+def _download_hint(what: str, cache: Path, exc: BaseException) -> str:
+    return (f"Could not download {what}: no internet connection or the server did not answer ({type(exc).__name__}). "
+            f"Pass a local file with --gmt FILE, or download it on a machine with internet and save it as {cache} "
+            "(the cache folder; set SIMPNETWORKVIZ_CACHE to move it).")
 
 
 def _cache_dir() -> Path:
@@ -185,7 +198,13 @@ def fetch_enrichr_library(name: str, force: bool = False, timeout: float = 60) -
     cache = _cache_dir() / f"{name}.gmt"
     if cache.exists() and not force:
         return read_gmt(cache)
-    resp = requests.get(ENRICHR_URL.format(name=name), timeout=timeout)
+    try:
+        resp = requests.get(ENRICHR_URL.format(name=name), timeout=timeout)
+    except requests.exceptions.RequestException as exc:
+        raise DownloadError(_download_hint(f"Enrichr library {name!r}", cache, exc)) from exc
+    if resp.status_code >= 500:
+        raise DownloadError(f"Enrichr answered with HTTP {resp.status_code} for library {name!r}; try again later "
+                            "or pass a local file with --gmt FILE.")
     resp.raise_for_status()
     gene_sets = parse_gmt_lines(resp.text.splitlines())
     if not gene_sets:
@@ -199,6 +218,12 @@ def fetch_enrichr_library(name: str, force: bool = False, timeout: float = 60) -
 
 def demo_path(filename: str) -> str:
     return str(resources.files("simpnetworkviz").joinpath("data", filename))
+
+
+def _looks_like_path(source: str) -> bool:
+    """True for something meant as a file (a folder separator or a gene-set file extension), not a library name."""
+    return ("/" in source or os.sep in source or source.startswith(("~", "."))
+            or source.lower().endswith((".gmt", ".gmt.txt", ".txt", ".tsv", ".csv", ".gz")))
 
 
 def load_gene_sets(source, min_size: int = 1, max_size: Optional[int] = None, species: str = "human") -> GeneSets:
@@ -226,6 +251,9 @@ def load_gene_sets(source, min_size: int = 1, max_size: Optional[int] = None, sp
                 loaded = fetch_msigdb(src.split(":", 1)[1], species=species)
             elif os.path.exists(src):
                 loaded = read_gmt(src)
+            elif _looks_like_path(src):
+                # A mistyped file name must not be sent to Enrichr as a library name.
+                raise FileNotFoundError(2, "Gene-set file not found", src)
             else:
                 loaded = fetch_enrichr_library(src)
             for k, v in loaded.items():

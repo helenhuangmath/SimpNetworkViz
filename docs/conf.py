@@ -27,7 +27,7 @@ root_doc = "index"
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
 # MyST (Markdown) options
-myst_enable_extensions = ["colon_fence", "deflist"]
+myst_enable_extensions = ["colon_fence", "deflist", "html_image"]   # html_image: <img width=...> in the tutorials
 myst_heading_anchors = 3
 
 # API reference

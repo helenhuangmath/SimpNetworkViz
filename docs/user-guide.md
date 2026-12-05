@@ -1,12 +1,12 @@
-# SimpNetworkViz: pathway enrichment and EnrichmentMap-style network figures from a gene list
+# SimpNetworkViz: Network-Based Pathway Simplification for Functional Genomic Discovery
 
 **Author:** Hua Huang
-**Package version:** 1.0.0
-**Last updated:** 2026-10
+**Package version:** 1.1.0
+**Last updated:** 2026-12
 
 ## Abstract
 
-Pathway enrichment analysis of transcriptomic data typically yields tens to hundreds of overlapping gene sets, and the enrichment map, a network in which gene sets sharing genes are connected and related sets are grouped into annotated clusters, has become the standard way to summarize such results. Producing one, however, requires an interactive multi-step procedure in Cytoscape with the EnrichmentMap and AutoAnnotate applications. Here we present SimpNetworkViz, a Python package that generates enrichment maps from a gene list in a single command. Given differentially expressed genes, a ranked gene table, an enrichment table from another tool, or a list of pathway names, SimpNetworkViz performs over-representation analysis or preranked gene-set enrichment analysis, constructs the gene-set similarity network, identifies and labels clusters by Markov clustering, computes an overlap-free layout, and derives a matching gene-level network whose modules carry the same annotation. Multiple conditions, including the marker genes of single-cell clusters, are compared in one network through pie-chart nodes, and an entire gene-set library can be rendered with the enriched sets highlighted to place results in the context of the full pathway landscape. Outputs comprise vector figures (PDF, SVG), an interactive HTML viewer, tabular results and Cytoscape session files. Default parameters reproduce those of EnrichmentMap and AutoAnnotate, and the statistical procedures are verified against independent implementations. SimpNetworkViz is available at <https://github.com/helenhuangmath/SimpNetworkViz> under the MIT license.
+Pathway enrichment analysis of transcriptomic data typically yields tens to hundreds of overlapping gene sets, and the enrichment map, a network in which gene sets sharing genes are connected and related sets are grouped into annotated clusters, has become the standard way to summarize such results. Producing one, however, requires an interactive multi-step procedure in Cytoscape with the EnrichmentMap and AutoAnnotate applications. Here we present SimpNetworkViz, a Python package that generates enrichment maps from a gene list in a single command. Given differentially expressed genes, a ranked gene table, an enrichment table from another tool, or a list of pathway names, SimpNetworkViz performs over-representation analysis or preranked gene-set enrichment analysis, constructs the gene-set similarity network, identifies and labels clusters by Markov clustering, computes an overlap-free layout, and derives a matching gene-level network whose modules carry the same annotation. Multiple conditions, including the marker genes of single-cell clusters, are compared in one network through pie-chart nodes, and an entire gene-set library can be rendered with the enriched sets highlighted to place results in the context of the full pathway landscape. Outputs comprise vector figures (PDF, SVG), an interactive HTML viewer, tabular results and files that open in Cytoscape (Cytoscape.js JSON with a style file, and GraphML). Transcription-factor (TF) networks are simplified in the same way: from TF tables produced by any method, the package draws the top TFs of each cell type, a TF by cell type heat map, rank plots, one-TF cards and an interactive viewer of a TF and its partners. Default parameters reproduce those of EnrichmentMap and AutoAnnotate, and the statistical procedures are verified against independent implementations. SimpNetworkViz is available at <https://github.com/helenhuangmath/SimpNetworkViz> under the MIT license.
 
 **Contents**
 
@@ -29,6 +29,7 @@ Pathway enrichment analysis of transcriptomic data typically yields tens to hund
   - [2.9 Fine-tuning in Cytoscape](#29-fine-tuning-in-cytoscape)
   - [2.10 The point-and-click app](#210-the-point-and-click-app)
   - [2.11 Using the Python API](#211-using-the-python-api)
+  - [2.12 TF network analysis](#212-tf-network-analysis)
 - [3 Theory behind SimpNetworkViz](#3-theory-behind-simpnetworkviz)
 - [4 Reference](#4-reference)
 
@@ -95,7 +96,7 @@ With fold changes, up- and down-regulated genes are tested separately and the fi
 | `GO_Biological_Process_2023` | Fine-grained processes; large and redundant, so the clustering helps most |
 | `KEGG_2019_Mouse`, `WikiPathways_2019_Mouse` | Mouse pathways |
 
-Any [Enrichr library name](https://maayanlab.cloud/Enrichr/#libraries) works; it is downloaded once and cached in `~/.cache/simpnetworkviz`. Local `.gmt` files, e.g. from [MSigDB](https://www.gsea-msigdb.org/gsea/downloads.jsp), work with `--gmt file.gmt`.
+Any [Enrichr library name](https://maayanlab.cloud/Enrichr/#libraries) works; it is downloaded once and cached in `~/.cache/simpnetworkviz` (or the folder named by the environment variable `SIMPNETWORKVIZ_CACHE`). Local `.gmt` files, e.g. from [MSigDB](https://www.gsea-msigdb.org/gsea/downloads.jsp), work with `--gmt file.gmt`.
 
 **Species.** Enrichr libraries are mostly human. For mouse data, or to use MSigDB directly, choose an MSigDB collection with `--msigdb NAME --species mouse|human` (downloaded once from the Broad release server, release 2025.1): `Hallmark`, `GO_BP`, `GO_CC`, `GO_MF`, `Reactome`, `WikiPathways`, `BioCarta`, `TFT`, `CellType`, `All` exist for both species; `KEGG`, `PID`, `HPO`, `Oncogenic`, `ImmuneSigDB` and `Vaccine` for human only (`snv libraries` prints the table). Mouse collections are MSigDB's native mouse sets, not orthology-mapped human ones. `--species` also sets the STRING taxon for `--gene-network string`.
 
@@ -115,7 +116,7 @@ The command runs the enrichment, keeps pathways with FDR ≤ 0.05 (at most 100),
 
 ```
 Pathway network: 17 pathways, 16 edges, 5 clusters
-  [ 1] Epithelial mesenchymal transition  (5 pathways)
+  [ 1] Extracellular matrix organization  (5 pathways)
   [ 2] Mitotic checkpoint  (3 pathways)
   [ 3] E2F targets  (3 pathways)
   [ 4] Interferon response  (3 pathways)
@@ -296,6 +297,8 @@ snv run deseq2_all_genes.csv --method gsea --library MSigDB_Hallmark_2020 --fdr 
 
 Gene sets of 15–500 genes are tested with the weighted Kolmogorov–Smirnov statistic and 1000 gene permutations (`--permutations`). The table gains `es` and `nes` columns, the figure is colored by NES, and the gene network shows the leading-edge genes. FDR 0.25 is the customary GSEA cutoff.
 
+With `--background`, the ranked list is restricted to the background genes before scoring; it is not needed when the table already holds exactly the measured genes.
+
 Enrichment only, no figures: `snv enrich degs.csv --library ... -o enrichment.csv`.
 
 ### 2.4 Comparing several conditions
@@ -410,7 +413,7 @@ Two related switches: `--similarity jaccard|overlap|combined` changes the simila
 * **Cluster outlines.** Each cluster has its own color so pathway and gene figures match; `plot(hull_style="neutral")` gives grey outlines.
 * **Rename a cluster.** In Python, `pnet.group_labels[3] = "Interferon signalling"` then `pnet.plot(...)`; or edit the text in the PDF/SVG.
 * **Gene network.** `--gene-network shared` (default, offline), `string` (STRING interactions; `--species 10090` for mouse), `cnet` (gene–pathway only) or `none`. `--max-genes` limits the genes shown (default 150).
-* **Reproducible layout.** The layout is deterministic for a given `--seed` (default 0).
+* **Reproducible output.** For the same input, options and `--seed` (default 0) the clusters, labels, node positions and CSV tables are identical on every run; see [Q & A](qa.md#why-do-two-runs-give-slightly-different-figures).
 * **Offline HTML.** `--cytoscape-js path/to/cytoscape.min.js` embeds the JavaScript library in the viewer.
 
 ### 2.9 Fine-tuning in Cytoscape
@@ -473,6 +476,70 @@ snv.build_pathway_network(table, gene_sets, cluster_method="keyword",
 
 `run_pipeline(...)` does everything `snv run` does and returns the tables and networks. `examples/quickstart.py` and `examples/compare_and_singlecell.py` are complete, runnable walkthroughs.
 
+### 2.12 TF network analysis
+
+A regulatory network of several hundred TFs and their targets cannot be read as one map. `snv tfnet` draws the summaries that can be read, one panel per cell type. It does not infer the network: you bring the tables from your own analysis (pySCENIC, decoupler, a regression of your own).
+
+**Input.** Up to three tables, of which only the first is required. A "block" is one cell type or condition.
+
+| Table | One row per | Required columns | Used for |
+|---|---|---|---|
+| TF table | TF and block | `tf`, `importance` (`block` for several cell types) | every figure |
+| Partner table (`--partners`) | TF pair | `tf_a`, `tf_b` | lines between TFs, modules, the search for the TFs correlated with one TF, the interactive viewer |
+| Edge table (`--edges`) | TF-to-target link | `tf`, `target`, and `beta` or `effect` | the one-TF cards |
+
+All columns are listed in [File formats](fileformats.md#tf-network-tables). With an edge list alone (`snv tfnet --edges regulons.tsv`), the TF table and the partner table are derived from it: TFs are ranked by their number of targets, and two TFs are partners when they share more targets than expected by chance.
+
+**Running it.** One command writes every figure. The example tables in `examples/tf_network/data` come from mouse CD8 T cells in acute (Arm) and chronic (Cl13) LCMV infection, with 14 blocks:
+
+```bash
+D=examples/tf_network/data
+snv tfnet $D/tf_importance.tsv --partners $D/tf_partners.tsv.gz --edges $D/tf_edges.tsv.gz \
+    --tfs Tox,Tcf7 --highlight $D/known_tfs.tsv -o tf_network
+```
+
+`--tfs` names the TFs to look at one by one, `--highlight` gives TFs to mark in blue, `--top` sets the number of TFs per cell type (default 20), `--block` restricts the cell types, and `--figures` chooses a subset of the figures below.
+
+| Figure (`--figures`) | File | What it shows |
+|---|---|---|
+| `backbone` | `tf_backbone_top<n>` | the top TFs of each cell type on a circle, colored by module, with lines between partners and arrows for regulation |
+| `heatmap` | `tf_heatmap_top<n>`, `tf_heatmap_all` | TF by cell type heat map of the score |
+| `ranking` | `tf_ranking` | all TFs of each cell type in rank order, the top and the highlighted ones named |
+| `bars` | `tf_bars_top<n>.pdf` | the top TFs of one cell type with their score and target counts, one page per cell type |
+| `modules` | `tf_modules.pdf` | every TF of one cell type, grouped into modules of collaborating TFs |
+| `cards` | `tf_cards_top3.pdf`, `tf_card_<TF>` | one TF with its collaborators on the left and its targets on the right |
+| `partners` | `tf_partners_of_<TF>` (figure and `.tsv`), `tf_partners_viewer.html` | the TFs correlated with one TF, and the interactive viewer |
+
+**The top-TF backbone.** Each circle is one cell type and holds its best-ranked TFs. Grey lines join partners, arrows show one TF regulating another, and the color is the module.
+
+[<img src="images/tutorial/tfnet_backbone_top20.png" alt="Top-20 TF backbone of every cell type" width="60%">](images/tutorial/tfnet_backbone_top20.png)
+
+**All TFs of one cell type.** The module map places every TF of a block: each disc is a module of TFs that collaborate, with its most important TF in the middle.
+
+[<img src="images/tutorial/tfnet_modules_naive.png" alt="Module map of all TFs in naive cells" width="60%">](images/tutorial/tfnet_modules_naive.png)
+
+**TFs correlated with one TF.** For every TF of `--tfs`, the partner table is searched and the result is written as a list and drawn with the TF in the center, one panel per cell type. A dashed line is a negative correlation.
+
+[<img src="images/tutorial/tfnet_partners_of_Tox.png" alt="Tox in the center and the TFs correlated with it" width="60%">](images/tutorial/tfnet_partners_of_Tox.png)
+
+**Interactive viewer.** `tf_partners_viewer.html` is one self-contained file with two views: one TF with its partners, or the top TFs of a cell type on an inner circle with their partners on an outer ring. Sliders set how many TFs are drawn, and the table on the right lists every TF of the network and can be downloaded.
+
+[<img src="images/tutorial/tfnet_partners_viewer_top.png" alt="Interactive viewer, Top TFs view" width="60%">](images/tutorial/tfnet_partners_viewer_top.png)
+
+**In Python.** Every figure is one function, and each accepts the tables or their file paths:
+
+```python
+import simpnetworkviz as snv
+
+tf, partners, edges = snv.read_tf_tables("tf_importance.tsv", "tf_partners.tsv.gz", "tf_edges.tsv.gz")
+snv.save_tf_figures(tf, partners, edges, "tf_network", tfs=["Tox", "Tcf7"])     # everything, as snv tfnet does
+snv.plot_tf_backbones(tf, partners, "tf_backbone_top20.png", n=20)
+snv.find_tf_partners(tf, partners, "Tox")                                        # the list of partners as a table
+snv.write_tf_partners_html(tf, partners, "viewer.html")
+```
+
+A correlation between two TFs says that they vary together across the cells of a block; it does not say that one acts on the other. The [TF network tutorial](tutorial/tf_network.md) goes through every figure and how to read it, the [Python version](tutorial/tf_network_python.md) shows how to adjust them, and [`snv tfnet`](commands/tfnet.md) lists every option.
+
 ---
 
 ## 3 Theory behind SimpNetworkViz
@@ -483,7 +550,7 @@ snv.build_pathway_network(table, gene_sets, cluster_method="keyword",
 
 **Clustering and labels.** Markov clustering (inflation 2) on the weighted similarity graph, as in AutoAnnotate's default. Each cluster is labelled with the informative words shared by at least two of its pathways, ordered as they appear in the names, or with its most significant pathway when it has fewer than three members. Clusters with a single pathway are left unlabelled.
 
-**Layout.** Each cluster is laid out separately (Kamada–Kawai, then nodes pushed apart so that circles and labels never overlap) and rotated so its long axis is horizontal. Clusters are then packed in rows, each with room for its label; unclustered nodes go into a grid at the end. This mirrors AutoAnnotate's "layout network to prevent cluster overlap".
+**Layout.** Each cluster is laid out separately (Kamada–Kawai for a connected cluster of up to 80 pathways, a spring layout for larger or disconnected ones, a grid for clusters without edges; then nodes are pushed apart so that circles and labels never overlap) and rotated so its long axis is horizontal. Clusters are then packed in rows, each with room for its label; unclustered nodes go into a grid at the end. This mirrors AutoAnnotate's "layout network to prevent cluster overlap".
 
 **Gene networks.** Genes are those of your list that hit the selected pathways (the leading edge for GSEA; the full gene sets when you start from a pathway list without genes). Each gene is assigned to the pathway cluster it belongs to most, so gene modules carry the same labels and colors as the pathway network. Edges are shared pathways (weight = number shared) or STRING interactions (score ≥ 0.4).
 
@@ -491,7 +558,7 @@ snv.build_pathway_network(table, gene_sets, cluster_method="keyword",
 
 **Whole library.** All pathways of the library are added before similarity and clustering, so the clusters describe the library; enriched pathways are highlighted.
 
-**Validation.** `tests/test_validation.py` checks every ORA p-value against a one-sided Fisher exact test (scipy) and against `gseapy.enrich`; BH FDR against `statsmodels`/R `p.adjust`; GSEA enrichment scores and leading-edge genes against `gseapy.prerank` (identical); and the similarity formula against the EnrichmentMap definition. Live tests download `MSigDB_Hallmark_2020` from Enrichr and query STRING for known interactions, and are skipped when offline. Run them with `pip install -e ".[test]"` and `pytest -q`.
+**Validation.** What the tests check, and no more: `tests/test_validation.py` compares every ORA p-value with a one-sided Fisher exact test (scipy) on the demo data, and ORA p-values and overlaps with `gseapy.enrich` on the demo gene sets and on the 50 mouse Hallmark sets of `examples/`; BH FDR with reference values from R `p.adjust` (and with `statsmodels` when it is installed); preranked GSEA with `gseapy.prerank` on a synthetic ranking over the mouse Hallmark sets (enrichment scores and leading-edge genes identical, NES correlated above 0.98 with the same sign; NES itself depends on each tool's permutations); and the three similarity formulas against the EnrichmentMap definition on a hand-made example. `tests/test_features.py` repeats the GSEA comparison on the demo gene sets. The package follows the default parameters of EnrichmentMap and AutoAnnotate (combined similarity, cutoff 0.375, MCL with inflation 2); its networks have not been compared with the output of those Cytoscape apps, and nothing is compared with fgsea or clusterProfiler. Live tests download `MSigDB_Hallmark_2020` from Enrichr and query STRING for known interactions, and are skipped when offline. Run them with `pip install -e ".[test]"` and `pytest -q`.
 
 ---
 
@@ -506,6 +573,7 @@ snv.build_pathway_network(table, gene_sets, cluster_method="keyword",
 | `snv markers FILE` | single-cell marker table → one slice per cluster |
 | `snv map` | build a fixed 2-D map of a whole library, to reuse with `--map`; `--by-category` builds t-SNE and UMAP maps per MSigDB collection |
 | `snv enrich FILE` | enrichment table only, no figures |
+| `snv tfnet TF_TABLE` | TF network figures per cell type (backbones, heat map, rank plots, cards); see the [TF network tutorial](tutorial/tf_network.md) |
 | `snv demo [--compare]` | the bundled example |
 | `snv libraries` | list common libraries |
 | `snv gui` | the point-and-click app |
@@ -530,6 +598,9 @@ snv.build_pathway_network(table, gene_sets, cluster_method="keyword",
 | `--categories FILE`, `--themes FILE` | | for `--cluster category` / `keyword` |
 | `--whole-library` | off | draw all pathways, highlight enriched |
 | `--map MAP.csv` | | also draw the hits on a library map from `snv map` |
+| `--map-view umap\|tsne\|both` | | build the library map inside the run and draw the hits on it; saved as `library_map_<method>.csv` |
+| `--map-style nature` | `default` | journal-style map figure: 183 mm wide, 5–7 pt text, color-blind-safe colors |
+| `--plotly-js FILE` | | embed a local plotly.js so that `pathway_map.html` opens offline |
 | `--color-by` | auto | cluster, direction, significance, nes, condition |
 | `--gene-network shared\|string\|cnet\|none` | shared | gene network type |
 | `--max-genes` | 150 | genes in the gene network |

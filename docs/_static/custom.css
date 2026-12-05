@@ -14,4 +14,5 @@
     max-height: 640px;
     width: auto;
     height: auto;
+    object-fit: contain;   /* a figure with a set width keeps its shape when max-height applies */
 }

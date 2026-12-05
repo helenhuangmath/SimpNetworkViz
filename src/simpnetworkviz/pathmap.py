@@ -35,7 +35,7 @@ def _tfidf_matrix(gene_sets: GeneSets):
     gi = {g: i for i, g in enumerate(genes)}
     rows, cols = [], []
     for r, name in enumerate(names):
-        for g in set(gene_sets[name]):
+        for g in dict.fromkeys(gene_sets[name]):  # unique genes in file order (a set would vary with PYTHONHASHSEED)
             rows.append(r)
             cols.append(gi[g])
     M = sparse.csr_matrix((np.ones(len(rows), dtype=np.float32), (rows, cols)), shape=(len(names), len(genes)))
@@ -111,11 +111,15 @@ def _embed(X: np.ndarray, method: str, n_neighbors: int, min_dist: float, seed: 
         try:
             umap = _import_umap()
 
-            emb = umap.UMAP(n_neighbors=n_neighbors, min_dist=min_dist, metric="cosine", random_state=seed).fit_transform(X)
+            with warnings.catch_warnings():
+                # Notices of umap-learn about its own defaults; a fixed seed is what we want here.
+                warnings.filterwarnings("ignore", message=".*n_jobs value.*")
+                warnings.filterwarnings("ignore", message=".*compatibility_layout.*", category=FutureWarning)
+                emb = umap.UMAP(n_neighbors=n_neighbors, min_dist=min_dist, metric="cosine", random_state=seed).fit_transform(X)
             return np.asarray(emb, dtype=float), "umap"
         except Exception as exc:  # not installed, or a broken native build
             if method == "umap":
-                raise ImportError(f"UMAP is not available ({exc}). pip install umap-learn, or use method='tsne'/'spectral'.") from exc
+                raise ImportError(f"UMAP is not available ({exc}). pip install umap-learn, or use method='tsne'.") from exc
     if method in ("auto", "tsne"):
         try:
             from sklearn.manifold import TSNE
@@ -166,12 +170,14 @@ def build_pathway_map(
 
     Gene sets become TF-IDF-weighted gene vectors, reduced to ``n_svd`` dimensions
     by truncated SVD, then embedded with ``method``: ``"umap"`` (needs
-    ``umap-learn``), ``"tsne"`` (needs scikit-learn), ``"spectral"`` (no extra
-    dependency) or ``"auto"`` (the first available in that order). Regions are
+    ``umap-learn``), ``"tsne"`` (needs scikit-learn) or ``"auto"`` (UMAP when
+    installed, else t-SNE); any other name raises ``ValueError``. Regions are
     Louvain communities of the k-nearest-neighbour graph, labelled like network
     clusters. Returns a table with :data:`MAP_COLUMNS`; ``attrs["method"]`` records
     the embedding used. Build it once per library and save it with :func:`save_map`.
     """
+    if method not in ("auto", "umap", "tsne"):
+        raise ValueError(f"Unknown map method {method!r}: use 'auto', 'umap' or 'tsne'.")
     gs = {k: v for k, v in gene_sets.items() if min_size <= len(set(v)) <= max_size}
     if len(gs) < 5:
         raise ValueError("Need at least 5 gene sets within the size limits to build a map.")
@@ -462,6 +468,9 @@ def region_labels(pmap: pd.DataFrame, min_size: int = 5, max_words: int = 3) -> 
 def save_map(pmap: pd.DataFrame, path) -> str:
     out = pmap.copy()
     out.insert(0, "method", pmap.attrs.get("method", ""))
+    import os
+
+    os.makedirs(os.path.dirname(os.path.abspath(str(path))), exist_ok=True)
     out.to_csv(path, index=False)
     return str(path)
 
@@ -527,6 +536,11 @@ def region_summary(pmap: pd.DataFrame, hits: pd.DataFrame) -> pd.DataFrame:
     return out.assign(_t=out[count_cols].sum(axis=1)).sort_values("_t", ascending=False).drop(columns="_t").reset_index(drop=True)
 
 
+MAP_STYLES = ("default", "nature")
+#: Okabe-Ito colors of the conditions in the journal-style map (color-blind safe).
+NATURE_CONDITION_COLORS = ["#009E73", "#D55E00", "#0072B2", "#E69F00", "#CC79A7", "#56B4E9", "#F0E442", "#999999"]
+
+
 def plot_pathway_map(
     pmap: pd.DataFrame,
     table: Optional[pd.DataFrame] = None,
@@ -535,11 +549,12 @@ def plot_pathway_map(
     label_top: int = 12,
     show_region_labels: bool = True,
     title: Optional[str] = None,
-    width: float = 11.0,
+    width: Optional[float] = None,
     dpi: int = 300,
     ax=None,
     color_by_category: bool = False,
     categories: Optional[Dict[str, str]] = None,
+    style: str = "default",
 ):
     """Draw the library map, with the enriched pathways of ``table`` highlighted.
 
@@ -551,14 +566,39 @@ def plot_pathway_map(
     -log10 FDR; several conditions = small pie charts, one slice per condition,
     as in the comparison networks. The ``label_top`` most significant hits are
     named.
+
+    ``style="nature"`` draws the figure for a journal page: 183 mm wide (the
+    double-column width; ``width`` is in inches), Arial-compatible 5.5-7 pt text,
+    thin lines, color-blind-safe condition colors, editable text in the PDF, a
+    color bar instead of a sentence for a single condition, and no line of run
+    details under the map (the number of gene sets and the embedding belong in
+    the figure legend).
     """
+    if style not in MAP_STYLES:
+        raise ValueError(f"Unknown map style {style!r}: use 'default' or 'nature'.")
+    nature = style == "nature"
+    if nature:
+        import matplotlib
+
+        from .tfnet import NATURE_RC
+
+        with matplotlib.rc_context(NATURE_RC):                 # also covers savefig (editable PDF text)
+            return _draw_pathway_map(pmap, table, path, fdr_cutoff, label_top, show_region_labels, title,
+                                     183 / 25.4 if width is None else width, dpi, ax, color_by_category, categories, True)
+    return _draw_pathway_map(pmap, table, path, fdr_cutoff, label_top, show_region_labels, title,
+                             11.0 if width is None else width, dpi, ax, color_by_category, categories, False)
+
+
+def _draw_pathway_map(pmap, table, path, fdr_cutoff, label_top, show_region_labels, title, width, dpi, ax,
+                      color_by_category, categories, nature):
+    import textwrap
+
     import matplotlib.pyplot as plt
+    from matplotlib import colormaps
     from matplotlib.patches import Circle, Wedge
 
     from .plotting import LEGEND_TEXT_SIZE, LEGEND_TITLE_SIZE
     from .style import SEQ_CMAP, condition_color, darken
-
-    from matplotlib import colormaps
 
     hits = map_hits(pmap, table, fdr_cutoff) if table is not None else pmap.iloc[0:0]
     conds = list(hits.attrs.get("conditions", [""])) if table is not None else []
@@ -566,10 +606,28 @@ def plot_pathway_map(
 
     span = max(pmap["x"].max() - pmap["x"].min(), pmap["y"].max() - pmap["y"].min())
     if ax is None:
-        fig, ax = plt.subplots(figsize=(width, width * 0.85), facecolor="white")
+        fig, ax = plt.subplots(figsize=(width, width * (0.74 if nature else 0.85)), facecolor="white")
     else:
         fig = ax.figure
     small = width < 7  # panel of a grid: smaller markers and text
+    if nature:
+        import matplotlib.patheffects as pe
+
+        halo = [pe.withStroke(linewidth=1.0, foreground="white")]
+        P = dict(pt=1.6 if small else 2.4, grey="#DADADA", cat_pt=2.4, reg_fs=5.0, reg_wrap=20, reg_col="#555555",
+                 reg_box=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.6),
+                 hit_fs=5.5, hit_wrap=30, hit_box=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=0.85),
+                 hit_off=7, line=0.3, pie_lw=0.25, pie_edge="#222222", r0=0.006,
+                 title_fs=7, leg_fs=5.5, leg_title=6.0, leg_ms=4.0, cat_ms=3.5, note_fs=5.5)
+        ccol = lambda i: NATURE_CONDITION_COLORS[i % len(NATURE_CONDITION_COLORS)]
+    else:
+        halo = None
+        P = dict(pt=4 if small else 9, grey="#D9D9D9", cat_pt=5 if small else 10, reg_fs=6.5 if small else 9, reg_wrap=16 if small else 20,
+                 reg_col="#3A3A3A", reg_box=dict(boxstyle="round,pad=0.2", fc="white", ec="none", alpha=0.72),
+                 hit_fs=6.5 if small else 8, hit_wrap=28, hit_box=dict(boxstyle="round,pad=0.2", fc="white", ec="#BBBBBB", lw=0.4, alpha=0.9),
+                 hit_off=10, line=0.5, pie_lw=0.4, pie_edge="#333333", r0=0.006, title_fs=9 if small else 14,
+                 leg_fs=LEGEND_TEXT_SIZE - 1, leg_title=LEGEND_TITLE_SIZE - 2, leg_ms=7, cat_ms=6, note_fs=LEGEND_TEXT_SIZE - 1)
+        ccol = condition_color
     cat_handles = []
     if color_by_category:
         from .network import pathway_category
@@ -579,27 +637,27 @@ def plot_pathway_map(
         order = list(cats.value_counts().index)
         for i, c in enumerate(order):
             m = (cats == c).values
-            col = lighten(condition_color(i), 0.35)
-            ax.scatter(pmap["x"][m], pmap["y"][m], s=5 if small else 10, c=col, edgecolors="none", zorder=1, alpha=0.9)
-            cat_handles.append(plt.Line2D([], [], marker="o", linestyle="", markersize=6, markerfacecolor=col,
+            col = lighten(ccol(i), 0.35)
+            ax.scatter(pmap["x"][m], pmap["y"][m], s=P["cat_pt"], c=col, edgecolors="none", zorder=1, alpha=0.9, rasterized=nature)
+            cat_handles.append(plt.Line2D([], [], marker="o", linestyle="", markersize=P["cat_ms"], markerfacecolor=col,
                                           markeredgecolor="none", label=f"{c} ({int(m.sum())})"))
     else:
-        ax.scatter(pmap["x"], pmap["y"], s=4 if small else 9, c="#D9D9D9", edgecolors="none", zorder=1)
+        ax.scatter(pmap["x"], pmap["y"], s=P["pt"], c=P["grey"], edgecolors="none", zorder=1, rasterized=nature and len(pmap) > 2000)
     region_texts = []
     if show_region_labels:
-        import textwrap
-
         for c, grp in pmap[pmap["cluster"] > 0].groupby("cluster"):
             lab = grp["cluster_label"].iloc[0]
             if lab:
-                t = ax.text(grp["x"].median(), grp["y"].median(), textwrap.fill(lab, 16 if small else 20),
-                            ha="center", va="center", fontsize=6.5 if small else 9, color="#3A3A3A", zorder=5, linespacing=1.05,
-                            bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="none", alpha=0.72))
+                t = ax.text(grp["x"].median(), grp["y"].median(), textwrap.fill(lab, P["reg_wrap"]),
+                            ha="center", va="center", fontsize=P["reg_fs"], color=P["reg_col"], zorder=5, linespacing=1.05,
+                            bbox=P["reg_box"], path_effects=halo)
                 region_texts.append(t)
+    hit_texts = []
+    vmax = 1.0
     if len(hits):
         sig = -np.log10(hits["fdr"].clip(lower=1e-300))
         vmax = max(float(sig.max()), 1.0)
-        r0 = span * 0.006
+        r0 = span * P["r0"]
         by_pw = defaultdict(dict)
         for _, h in hits.iterrows():
             by_pw[h["pathway"]][str(h["condition"])] = (float(h["x"]), float(h["y"]), float(-np.log10(max(h["fdr"], 1e-300))))
@@ -610,50 +668,59 @@ def plot_pathway_map(
             if multi:
                 k = len(conds)
                 for i, c in enumerate(conds):
-                    col = condition_color(i) if c in per else "#FFFFFF"
+                    col = ccol(i) if c in per else "#FFFFFF"
                     ax.add_patch(Wedge((x, y), r, 90 - 360 * (i + 1) / k, 90 - 360 * i / k, facecolor=col,
-                                       edgecolor="#333333", linewidth=0.4, zorder=4))
+                                       edgecolor=P["pie_edge"], linewidth=P["pie_lw"], zorder=4))
             else:
                 col = colormaps[SEQ_CMAP](0.3 + 0.65 * best / vmax)
-                ax.add_patch(Circle((x, y), r, facecolor=col, edgecolor=darken("#C94A2A", 0.3), linewidth=0.5, zorder=4))
+                ax.add_patch(Circle((x, y), r, facecolor=col, edgecolor=darken("#C94A2A", 0.3), linewidth=P["pie_lw"] + 0.1, zorder=4))
         top = hits.sort_values("fdr").drop_duplicates("pathway").head(label_top)
-        hit_texts = []
-        import textwrap
-
-        offsets = [(10, 10), (-10, 10), (10, -10), (-10, -10)]  # spread the starting positions around the points
+        d = P["hit_off"]
+        offsets = [(d, d), (-d, d), (d, -d), (-d, -d)]  # spread the starting positions around the points
         for i, (_, h) in enumerate(top.iterrows()):
             dx, dy = offsets[i % 4]
-            a = ax.annotate(textwrap.fill(clean_pathway_name(h["pathway"]), 28), (h["x"], h["y"]), xytext=(dx, dy),
+            a = ax.annotate(textwrap.fill(clean_pathway_name(h["pathway"]), P["hit_wrap"]), (h["x"], h["y"]), xytext=(dx, dy),
                             textcoords="offset points", ha="left" if dx > 0 else "right", va="bottom" if dy > 0 else "top",
-                            fontsize=6.5 if small else 8, color="#1A1A1A", zorder=7, linespacing=1.05,
-                            bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="#BBBBBB", lw=0.4, alpha=0.9),
-                            arrowprops=dict(arrowstyle="-", color="#777777", lw=0.5, shrinkA=0, shrinkB=2))
+                            fontsize=P["hit_fs"], color="#1A1A1A", zorder=7, linespacing=1.05, bbox=P["hit_box"], path_effects=halo,
+                            fontweight="bold" if nature else "normal",
+                            arrowprops=dict(arrowstyle="-", color="#555555" if nature else "#777777", lw=P["line"], shrinkA=0, shrinkB=2))
             hit_texts.append(a)
-    else:
-        hit_texts = []
     ax.set_aspect("equal")
     ax.axis("off")
     _repel_labels(ax, region_texts + hit_texts)
     method = pmap.attrs.get("method", "")
     sub = f"{len(pmap)} gene sets" + (f", {method.upper()} on gene-set similarity" if method else "")
     if title:
-        ax.set_title(title, fontsize=9 if small else 14, pad=6 if small else 12)
-    ax.text(0.0, -0.02, sub, transform=ax.transAxes, fontsize=LEGEND_TEXT_SIZE - (3 if small else 1), color="#666666", va="top")
+        ax.set_title(title, fontsize=P["title_fs"], pad=4 if nature else (6 if small else 12),
+                     **(dict(loc="left", fontweight="bold") if nature else {}))
+    if not nature:                                             # journal style: run details go in the figure legend
+        ax.text(0.0, -0.02, sub, transform=ax.transAxes, fontsize=LEGEND_TEXT_SIZE - (3 if small else 1), color="#666666", va="top")
     if cat_handles:
         # A figure legend anchored to the axes: it survives the condition legend below and is
         # included in bbox_inches="tight" (an axes legend re-added with add_artist is not).
         fig.legend(handles=cat_handles, title="Collection", loc="upper left", bbox_transform=ax.transAxes,
                    bbox_to_anchor=(1.0, 0.55 if (len(hits) and multi) else 1.0),
-                   frameon=False, fontsize=LEGEND_TEXT_SIZE - 1, title_fontsize=LEGEND_TITLE_SIZE - 2)
+                   frameon=False, fontsize=P["leg_fs"], title_fontsize=P["leg_title"])
     if len(hits):
         if multi:
-            handles = [plt.Line2D([], [], marker="o", linestyle="", markersize=7, markerfacecolor=condition_color(i),
-                                  markeredgecolor="#333333", label=f"{i + 1}  {c}") for i, c in enumerate(conds)]
-            ax.legend(handles=handles, title="Enriched in", loc="upper left",
-                      bbox_to_anchor=(1.0, 1.0), frameon=False, fontsize=LEGEND_TEXT_SIZE - 1, title_fontsize=LEGEND_TITLE_SIZE - 2)
+            handles = [plt.Line2D([], [], marker="o", linestyle="", markersize=P["leg_ms"], markerfacecolor=ccol(i),
+                                  markeredgecolor=P["pie_edge"], markeredgewidth=0.4 if nature else 1.0,
+                                  label=c if nature else f"{i + 1}  {c}") for i, c in enumerate(conds)]
+            ax.legend(handles=handles, title="Enriched in", loc="upper left", alignment="left",
+                      bbox_to_anchor=(1.0, 1.0), frameon=False, fontsize=P["leg_fs"], title_fontsize=P["leg_title"])
+        elif nature:
+            from matplotlib.cm import ScalarMappable
+            from matplotlib.colors import ListedColormap, Normalize
+
+            cmap = ListedColormap(colormaps[SEQ_CMAP](np.linspace(0.3, 0.95, 256)))
+            cax = ax.inset_axes([1.02, 0.72, 0.018, 0.24])
+            cb = fig.colorbar(ScalarMappable(norm=Normalize(0, vmax), cmap=cmap), cax=cax)
+            cb.outline.set_linewidth(0.4)
+            cb.ax.tick_params(labelsize=P["leg_fs"], width=0.4, length=2)
+            cb.set_label("−log10 FDR", fontsize=P["leg_fs"])
         else:
             ax.text(1.0, -0.02, f"colored = enriched (FDR ≤ {fdr_cutoff}); size and shade = -log10 FDR (max {vmax:.1f})",
-                    transform=ax.transAxes, fontsize=LEGEND_TEXT_SIZE - 1, color="#666666", va="top", ha="right")
+                    transform=ax.transAxes, fontsize=P["note_fs"], color="#666666", va="top", ha="right")
     if path:
         fig.savefig(path, dpi=dpi, facecolor="white", bbox_inches="tight")
     return fig

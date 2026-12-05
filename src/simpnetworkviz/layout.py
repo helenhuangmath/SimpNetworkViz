@@ -99,14 +99,39 @@ def _remove_overlaps(P: np.ndarray, r: np.ndarray, gap: float, iters: int = 200)
     return P
 
 
+def _close_gaps(P: np.ndarray, r: np.ndarray, gap: float) -> np.ndarray:
+    """Close empty bands wider than ``gap`` along x and along y; the order of the nodes is kept.
+
+    A group made of several dense blocks (genes of two pathways that share few genes) comes out of
+    a force layout as tight blocks far apart. Scaling by the nearest-neighbour distance then gives
+    the blocks the right spacing inside and a very large empty space between them.
+    """
+    P = P.copy()
+    for ax in (0, 1):
+        order = np.argsort(P[:, ax], kind="stable")
+        lo, hi = P[order, ax] - r[order], P[order, ax] + r[order]
+        reach = np.maximum.accumulate(hi)                      # far edge of every node before this one
+        P[order[1:], ax] -= np.cumsum(np.maximum(lo[1:] - reach[:-1] - gap, 0.0))
+    return P
+
+
 def _local_layout(G: nx.Graph, nodes: List[str], radius: Dict[str, float], seed: int) -> np.ndarray:
-    """``radius`` is the collision radius (node + label room)."""
-    """Lay out one cluster, centered at the origin, with no overlapping nodes."""
+    """Lay out one cluster, centered at the origin, with no overlapping nodes.
+
+    ``radius`` is the collision radius (node + label room). Connected clusters
+    of up to 80 nodes use Kamada-Kawai, larger or disconnected ones a spring
+    layout, clusters without edges a grid.
+    """
     n = len(nodes)
     r = np.array([radius[x] for x in nodes])
     if n == 1:
         return np.zeros((1, 2))
-    sub = G.subgraph(nodes)
+    # Not G.subgraph(nodes): a subgraph view iterates its nodes in set order, which changes with
+    # PYTHONHASHSEED and would move the nodes from run to run. Build it in the order of ``nodes``.
+    inside = set(nodes)
+    sub = nx.Graph()
+    sub.add_nodes_from(nodes)
+    sub.add_edges_from((u, v, d) for u in nodes for v, d in G.adj[u].items() if v in inside)
     spacing = 2 * r.mean() + 0.16
     if sub.number_of_edges() == 0:
         # Unconnected nodes (e.g. singletons): tidy grid, most significant first.
@@ -131,6 +156,7 @@ def _local_layout(G: nx.Graph, nodes: List[str], radius: Dict[str, float], seed:
     d = np.sqrt(((P[:, None] - P[None]) ** 2).sum(-1)) + np.eye(n) * 1e9
     nn = np.median(d.min(axis=1))
     P = P * (spacing / nn if nn > 1e-9 else 1.0)
+    P = _close_gaps(P, r, gap=spacing)
     P = _remove_overlaps(P, r, gap=0.06)
     return P - (P.max(axis=0) + P.min(axis=0)) / 2
 

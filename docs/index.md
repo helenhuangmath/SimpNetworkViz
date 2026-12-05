@@ -1,4 +1,4 @@
-# SimpNetworkViz: pathway enrichment and network figures
+# SimpNetworkViz: Network-Based Pathway Simplification for Functional Genomic Discovery
 
 [![tests](https://github.com/helenhuangmath/SimpNetworkViz/actions/workflows/tests.yml/badge.svg)](https://github.com/helenhuangmath/SimpNetworkViz/actions/workflows/tests.yml)
 ![Python ≥ 3.9](https://img.shields.io/badge/python-%E2%89%A5%203.9-blue)
@@ -6,13 +6,26 @@
 
 ## Introduction
 
-SimpNetworkViz is an open-source Python package for pathway enrichment analysis and network visualization. It takes a gene list, an enrichment table or a list of pathways and draws **EnrichmentMap / AutoAnnotate-style network figures**, the Cytoscape look you see in many papers. You don't need to install Cytoscape or click through it by hand.
+SimpNetworkViz is an open-source Python package that turns a long, redundant list of enriched pathways into a small number of readable biological themes. It represents the pathways as a network, joins those that share genes, clusters the network and labels each cluster. This is the EnrichmentMap and AutoAnnotate method, without Cytoscape. The same network approach is applied to transcription factors (TFs), to summarize a regulatory network one cell type at a time.
 
-An enrichment analysis usually returns dozens to hundreds of significant pathways, and many of them are the same biology under different names. A clustered pathway network collapses those overlapping pathways into a handful of labeled themes. SimpNetworkViz draws that network from one command, and then draws a matching gene network so you can go from each theme to the genes behind it.
+It provides two analyses, each run with a single command:
+
+1. **Pathway simplification**, with `snv run`. A gene list, a differential expression table, an enrichment result or a list of pathway names goes in; a clustered pathway network with labeled themes, and the gene network behind it, come out.
+2. **TF networks**, with `snv tfnet`. Your TF tables go in; per cell type summaries of the regulatory network, a search for the TFs correlated with a TF of interest, and an interactive viewer come out.
+
+Pathway enrichment analysis is a standard step in interpreting transcriptomic, proteomic and other omics experiments, but its result is hard to read. One analysis typically returns dozens to hundreds of significant pathways, and many of them describe the same biology under different names because their gene sets overlap. An enrichment map removes this redundancy: pathways are nodes, pathways that share genes are connected, and the connected groups become a few annotated themes. The approach was established by EnrichmentMap and AutoAnnotate in Cytoscape and is widely used to present enrichment results. Producing it there, however, takes a desktop application and a series of manual steps that are hard to script, reproduce or put in an analysis pipeline.
+
+SimpNetworkViz runs the whole analysis in one command. It starts from a gene list, a differential expression table, an existing enrichment result or a list of pathway names. It tests enrichment, scores every pair of pathways by the overlap of their gene sets, and joins the pairs above a similarity cutoff. It then groups the network into themes with Markov clustering (MCL), which needs no preset number of clusters and leaves a pathway that overlaps nothing on its own. Each theme is labeled with the words its pathway names share. A matching gene network links each theme to the genes that drive it, in the same color and under the same label. Figures are exported in publication-ready vector and raster formats, as an interactive viewer, and as files that open in Cytoscape for further editing.
 
 [![Demo pathway network](images/tutorial/demo_pathway_network.png)](images/tutorial/demo_pathway_network.png)
 
 *The pathway network from `snv demo`. Each node is a pathway, each edge joins two pathways that share genes, and each outline is a cluster with its automatic label.*
+
+TF networks are simplified in the same way. A regulatory network of several hundred TFs and their targets cannot be read as one map, so `snv tfnet` takes the TF tables you already have, from pySCENIC, decoupler or your own analysis, and draws the summaries that can be read: the top TFs of each cell type on a circle, a TF by cell type heat map, rank plots and one-TF cards. TFs that share targets, or whose activities are correlated, are joined as partners and grouped into modules. You can search for every TF correlated with a TF of interest, and explore the result in an interactive viewer that shows one TF with its partners or the top TFs of a cell type with theirs. See the [TF network tutorial](tutorial/tf_network.md).
+
+[![Top-20 TF backbone of every cell type](images/tutorial/tfnet_backbone_top20.png)](images/tutorial/tfnet_backbone_top20.png)
+
+*The TF backbone from `snv tfnet`. Each circle is one cell type with its 20 top TFs. Grey lines join TFs that collaborate, and arrows show one TF regulating another.*
 
 It comes in three forms:
 
@@ -62,7 +75,11 @@ These are the subcommands:
 | Subcommand | Description |
 |---|---|
 | [`run`](commands/run.md) | Main workflow: gene list, enrichment table or pathway list in; pathway and gene networks out. |
+| [`compare`](commands/compare.md) | Several conditions in one network, with pie-chart nodes. |
+| [`markers`](commands/markers.md) | Single-cell marker table in; one network comparing the clusters out. |
+| [`map`](commands/map.md) | Build a fixed 2-D map of a whole gene-set library, to reuse with `--map`. |
 | [`enrich`](commands/enrich.md) | Run only the enrichment test and write the table. |
+| [`tfnet`](commands/tfnet.md) | TF network figures per cell type: top-N backbones, TF by cell type heat map, rank plots, cards. |
 | [`demo`](commands/demo.md) | Run the full workflow on the bundled demo data, offline. |
 | [`libraries`](commands/libraries.md) | List popular gene-set libraries. |
 | [`gui`](commands/gui.md) | Start the point-and-click web app. |
@@ -77,7 +94,7 @@ Questions, bug reports and pull requests are welcome. See [Contributing](contrib
 
 There is no paper for SimpNetworkViz yet. If you use it, please cite the repository and state the version you used:
 
-> Huang H. SimpNetworkViz: pathway enrichment and EnrichmentMap-style network figures in Python. <https://github.com/helenhuangmath/SimpNetworkViz>
+> Huang H. SimpNetworkViz: Network-Based Pathway Simplification for Functional Genomic Discovery. <https://github.com/helenhuangmath/SimpNetworkViz>
 
 Please also cite the methods and resources it builds on, as they apply to your analysis:
 

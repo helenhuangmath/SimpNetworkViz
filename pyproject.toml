@@ -4,11 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "simpnetworkviz"
-version = "1.0.0"
-description = "Simple pathway enrichment + EnrichmentMap-style pathway and gene network plots"
+version = "1.1.0"
+description = "Network-Based Pathway Simplification for Functional Genomic Discovery"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
+authors = [{ name = "Hua Huang" }]
 dependencies = [
     "numpy>=1.21",
     "pandas>=1.3",
