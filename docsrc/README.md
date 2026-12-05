@@ -13,6 +13,17 @@ bash docsrc/build.sh
 
 `build.sh` builds into a temporary folder and copies the result into `docs/`. It leaves `docs/images/` alone. Open `docs/index.html` to check the result, then commit `docsrc/` and `docs/` to the `gh-pages` branch and push.
 
+## Refresh the project guide for a release
+
+Use a checkout of the commit being released. The generator renders its root README into the landing page, copies the referenced figures and points repository links to the release tag.
+
+```bash
+python docsrc/update_project_guide.py /path/to/release-checkout v1.1
+bash docsrc/build.sh
+```
+
+Update the release links in `_extra/index.html` when publishing a new version.
+
 ## Where things are
 
 | Path | Contents |

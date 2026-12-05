@@ -179,3 +179,85 @@ h3 { margin: 0 0 0.4rem; font-size: 1.08rem; font-weight: 700; letter-spacing: -
   .card { transition: none; }
   .card:hover { transform: none; }
 }
+
+.tutorial-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+.project-guide {
+  border-top: 1px solid var(--line);
+  padding-block: clamp(2.5rem, 6vw, 5rem);
+}
+.guide-layout {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1.5rem, 4vw, 4rem);
+  margin-top: 1.75rem;
+}
+.guide-nav {
+  position: sticky;
+  top: 1.25rem;
+  display: grid;
+  gap: 0.45rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--pale);
+}
+.guide-content {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.guide-content h3 {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+  font-size: clamp(1.45rem, 3vw, 2rem);
+  scroll-margin-top: 1.5rem;
+}
+.guide-content h3:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.guide-content :is(ul, ol) {
+  color: var(--body);
+  padding-inline-start: 1.5rem;
+}
+.guide-content li + li { margin-top: 0.4rem; }
+.guide-content table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin-block: 1.25rem;
+  background: #fff;
+}
+.guide-content :is(th, td) {
+  border: 1px solid var(--line);
+  padding: clamp(0.45rem, 1.25vw, 0.9rem);
+  text-align: left;
+  vertical-align: top;
+}
+.guide-content th { background: var(--pale); }
+.guide-content table:has(thead) th:first-child { width: clamp(7rem, 20%, 10rem); }
+.guide-content img[src^="https://"] {
+  display: inline-block;
+  width: auto;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.guide-content blockquote {
+  margin-inline: 0;
+  padding-inline: 1rem;
+  border-inline-start: 0.25rem solid var(--green);
+}
+@media (max-width: 49rem) {
+  .guide-layout { grid-template-columns: minmax(0, 1fr); }
+  .guide-nav {
+    position: static;
+    display: flex;
+    gap: 0.45rem 1rem;
+  }
+}

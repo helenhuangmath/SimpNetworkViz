@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="SimpNetworkViz is a Python package for pathway enrichment, gene and pathway networks, and interactive maps of gene-set libraries.">
+  <meta name="description" content="SimpNetworkViz is a Python package for pathway enrichment, interactive pathway and gene networks, and transcription factor networks by cell type.">
   <title>SimpNetworkViz — Pathway enrichment and network visualization</title>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -16,6 +16,7 @@
         <a href="tutorial/index.html">Get started</a>
         <a href="commands/index.html">Subcommands</a>
         <a href="gallery.html">Gallery</a>
+        <a href="#project-guide">Project guide</a>
         <a href="documentation.html">Documentation</a>
         <a href="https://github.com/helenhuangmath/PathwayAgent">PathwayAgent</a>
         <a href="https://github.com/helenhuangmath/SimpNetworkViz">GitHub</a>
@@ -26,11 +27,11 @@
   <main>
     <section class="hero shell" aria-labelledby="hero-title">
       <div>
-        <p class="eyebrow">Open-source Python package</p>
+        <p class="eyebrow"><a href="https://github.com/helenhuangmath/SimpNetworkViz/releases/tag/v1.1">SimpNetworkViz v1.1</a> · Open-source Python package</p>
         <h1 id="hero-title">Pathway enrichment and network visualization</h1>
-        <p class="intro">Turn gene lists, ranked scores, or existing enrichment results into annotated pathway and gene networks. Compare conditions and explore their hits across an entire gene-set library.</p>
+        <p class="intro">Turn enrichment results into labeled biological themes, explore the genes behind each theme, and visualize transcription factor networks by cell type.</p>
         <div class="actions">
-          <a class="button primary" href="tutorial/index.html">Get started</a>
+          <a class="button primary" href="#installation">Get started</a>
           <a class="button secondary" href="examples/cl13-vs-arm.html">Explore the interactive map</a>
         </div>
       </div>
@@ -70,7 +71,10 @@
           <p class="eyebrow">Tutorials</p>
           <h2 id="tutorials-title">Learn by example</h2>
         </div>
-        <a class="text-link" href="tutorial/index.html">All tutorials</a>
+        <div class="tutorial-links">
+          <a class="text-link" href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/docs/tutorial/tf_network.md">Transcription factor networks</a>
+          <a class="text-link" href="tutorial/index.html">All tutorials</a>
+        </div>
       </div>
       <div class="card-grid">
         <a class="card" href="tutorial/demo.html">
@@ -143,15 +147,229 @@ cd SimpNetworkViz
 python -m pip install -e .
 snv demo</code></pre>
     </section>
+    <section class="shell project-guide" id="project-guide" aria-labelledby="project-guide-title">
+      <h2 id="project-guide-title">Project guide</h2>
+      <div class="guide-layout">
+        <!-- README guide start -->
+        <nav class="guide-nav" aria-label="Project guide sections">
+          <a href="#introduction">Introduction</a>
+          <a href="#authors">Authors</a>
+          <a href="#installation">Installation</a>
+          <a href="#usage">Usage</a>
+          <a href="#documentation">Documentation</a>
+          <a href="#contribute">Contribute</a>
+          <a href="#citation">Citation</a>
+          <a href="#acknowledge">Acknowledge</a>
+          <a href="#license">License</a>
+        </nav>
+        <article class="guide-content">
+<h3>SimpNetworkViz: Network-Based Pathway Simplification for Functional Genomic Discovery</h3>
+<p><a href="https://helenhuangmath.github.io/SimpNetworkViz/"><img alt="docs" src="https://img.shields.io/badge/docs-github.io-blue"/></a>
+<a href="https://github.com/helenhuangmath/SimpNetworkViz/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/helenhuangmath/SimpNetworkViz/actions/workflows/tests.yml/badge.svg"/></a>
+<img alt="Python ≥ 3.9" src="https://img.shields.io/badge/python-%E2%89%A5%203.9-blue"/>
+<a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green"/></a>
+<img alt="version v1.1" src="https://img.shields.io/badge/version-v1.1-orange"/></p>
+<p><strong>Documentation and tutorials: <a href="https://helenhuangmath.github.io/SimpNetworkViz/">https://helenhuangmath.github.io/SimpNetworkViz/</a></strong></p>
+<h3 id="introduction">Introduction</h3>
+<p>SimpNetworkViz is an open-source Python package that turns a long, redundant list of enriched pathways into a small number of readable biological themes. It represents the pathways as a network, joins those that share genes, clusters the network and labels each cluster. This is the EnrichmentMap and AutoAnnotate method, without Cytoscape. The same network approach is applied to transcription factors (TFs), to summarize a regulatory network one cell type at a time.</p>
+<p>It provides two analyses, each run with a single command:</p>
+<ol>
+<li><strong>Pathway simplification</strong>, with <code>snv run</code>. A gene list, a differential expression table, an enrichment result or a list of pathway names goes in; a clustered pathway network with labeled themes, and the gene network behind it, come out.</li>
+<li><strong>TF networks</strong>, with <code>snv tfnet</code>. Your TF tables go in; per cell type summaries of the regulatory network, a search for the TFs correlated with a TF of interest, and an interactive viewer come out.</li>
+</ol>
+<p>Pathway enrichment analysis is a standard step in interpreting transcriptomic, proteomic and other omics experiments, but its result is hard to read. One analysis typically returns dozens to hundreds of significant pathways, and many of them describe the same biology under different names because their gene sets overlap. An enrichment map removes this redundancy: pathways are nodes, pathways that share genes are connected, and the connected groups become a few annotated themes. The approach was established by EnrichmentMap and AutoAnnotate in Cytoscape and is widely used to present enrichment results. Producing it there, however, takes a desktop application and a series of manual steps that are hard to script, reproduce or put in an analysis pipeline.</p>
+<p>SimpNetworkViz runs the whole analysis in one command. It starts from a gene list, a differential expression table, an existing enrichment result or a list of pathway names. It tests enrichment, scores every pair of pathways by the overlap of their gene sets, and joins the pairs above a similarity cutoff. It then groups the network into themes with Markov clustering (MCL), which needs no preset number of clusters and leaves a pathway that overlaps nothing on its own. Each theme is labeled with the words its pathway names share. A matching gene network links each theme to the genes that drive it, in the same color and under the same label. Figures are exported in publication-ready vector and raster formats, as an interactive viewer, and as files that open in Cytoscape for further editing.</p>
+<p>TF networks are simplified in the same way. A regulatory network of several hundred TFs and their targets cannot be read as one map, so <code>snv tfnet</code> takes the TF tables you already have, from pySCENIC, decoupler or your own analysis, and draws the summaries that can be read: the top TFs of each cell type on a circle, a TF by cell type heat map, rank plots and one-TF cards. TFs that share targets, or whose activities are correlated, are joined as partners and grouped into modules. You can search for every TF correlated with a TF of interest, and explore the result in an interactive viewer that shows one TF with its partners or the top TFs of a cell type with theirs.</p>
+<table>
+<tr>
+<td align="center" width="41.5%"><a href="images/readme/tutorial/demo_pathway_network.png"><img alt="Clustered pathway network" loading="lazy" src="images/readme/tutorial/demo_pathway_network.png" width="88%"/></a></td>
+<td width="58.5%"><a href="images/readme/tutorial/demo_cluster_barplot.png"><img alt="Cluster bar plot" loading="lazy" src="images/readme/tutorial/demo_cluster_barplot.png"/></a></td>
+</tr>
+<tr>
+<td><b>Pathway network.</b> Each node is a pathway and each edge joins two pathways that share genes. Outlines are clusters with automatic labels. Red is up, blue is down.</td>
+<td><b>Cluster bar plot.</b> The themes ranked by their most significant pathway.</td>
+</tr>
+<tr>
+<td><a href="images/readme/tutorial/demo_gene_pathway_network.png"><img alt="Gene–pathway network" loading="lazy" src="images/readme/tutorial/demo_gene_pathway_network.png"/></a></td>
+<td><a href="images/readme/tutorial/demo_gene_network.png"><img alt="Gene network grouped by pathway cluster" loading="lazy" src="images/readme/tutorial/demo_gene_network.png"/></a></td>
+</tr>
+<tr>
+<td><b>Gene–pathway network.</b> Each gene is linked to the pathways it belongs to.</td>
+<td><b>Gene network.</b> The genes behind each theme, colored by log2FC. Clusters keep the same color and label as in the pathway network.</td>
+</tr>
+</table>
+<p>Pathway results as interactive pages. Both pages below are from one run, the <a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/examples/Cl13_vs_Arm/TUTORIAL.md">Cl13 vs Arm example</a> (genes of exhausted versus memory CD8 T cells) on GO Biological Process with <code>snv compare ... --map-view both</code>. <code>snv demo</code> writes the same network page for the bundled demo data.</p>
+<p><a href="images/readme/pathway_network_html.png"><img alt="Interactive pathway network viewer" loading="lazy" src="images/readme/pathway_network_html.png"/></a></p>
+<p><em>The interactive pathway network (<code>pathway_network.html</code>). Each node is an enriched pathway drawn as a pie, one slice per condition, and each box is a cluster of pathways that share genes. Nodes and whole clusters can be dragged, the search box finds a pathway or a gene, and clicking a node or a cluster lists its details in the panel on the right.</em></p>
+<p><a href="images/readme/pathway_map_html.png"><img alt="Interactive pathway map" loading="lazy" src="images/readme/pathway_map_html.png"/></a></p>
+<p><em>The interactive pathway map (<code>pathway_map_tsne.html</code>) of the same run. Each dot is an enriched pathway, colored by condition, on the outlined regions of the whole library. The left panels switch conditions and regions on and off, and find a pathway by name.</em></p>
+<p>TF network figures and the interactive TF viewer from <code>snv tfnet</code>, on the example tables in <a href="https://github.com/helenhuangmath/SimpNetworkViz/tree/v1.1/examples/tf_network">examples/tf_network</a>:</p>
+<table>
+<tr>
+<td width="57.5%"><a href="images/readme/tutorial/tfnet_modules_naive.png"><img alt="Module map of all TFs in naive cells" loading="lazy" src="images/readme/tutorial/tfnet_modules_naive.png"/></a></td>
+<td width="42.5%"><a href="images/readme/tutorial/tfnet_partners_of_Tox.png"><img alt="Tox and the TFs correlated with it" loading="lazy" src="images/readme/tutorial/tfnet_partners_of_Tox.png"/></a></td>
+</tr>
+<tr>
+<td><b>Module map.</b> Every TF of one cell type. Each disc is a module of TFs that collaborate, with its most important TF in the middle; grey lines join collaborating TFs.</td>
+<td><b>Partners of one TF.</b> Tox with its most strongly correlated TFs, one panel per cell type. Solid lines are positive correlations, dashed lines negative.</td>
+</tr>
+<tr>
+<td colspan="2"><a href="images/readme/tutorial/tfnet_partners_viewer_top.png"><img alt="Interactive viewer, Top TFs view" loading="lazy" src="images/readme/tutorial/tfnet_partners_viewer_top.png"/></a></td>
+</tr>
+<tr>
+<td colspan="2"><b>Interactive viewer.</b> The top 15 TFs of a cell type on the inner circle and their partners on the outer ring. Sliders set the number of TFs, and ticking rows of the table chooses which are drawn.</td>
+</tr>
+</table>
+<p>What it does:</p>
+<ul>
+<li><strong>Gene list → pathway enrichment.</strong> A hypergeometric test with Benjamini–Hochberg FDR. With log2FC, up- and down-regulated genes are tested separately.</li>
+<li><strong>Pathways → clustered pathway network.</strong> Gene-set similarity, MCL clusters and word labels, following EnrichmentMap and AutoAnnotate.</li>
+<li><strong>Pathways → gene networks.</strong> Genes linked by shared pathways, by STRING protein–protein interactions, or to their pathways in a "cnet" plot.</li>
+<li><strong>TF tables → TF networks.</strong> Top-N backbones per cell type, a TF by cell type heat map, rank plots and TF cards with <code>snv tfnet</code>; a search for the TFs correlated with one TF; and an interactive viewer of one TF or of the top TFs with their partners. See the <a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/docs/tutorial/tf_network.md">TF network tutorial</a>, or the same <a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/docs/tutorial/tf_network_python.md">in Python</a>.</li>
+<li><strong>It starts from what you already have.</strong> A gene list, a DESeq2-style table, an Enrichr, clusterProfiler, g:Profiler or GSEA result table, or a list of pathway names.</li>
+<li><strong>Many output formats.</strong> PNG, PDF and SVG with editable text, an interactive HTML viewer, files for Cytoscape desktop, GraphML and CSV tables.</li>
+<li><strong>Three ways to use it.</strong> The <code>snv</code> command, a Python API, and a point-and-click web app.</li>
+</ul>
+<p>Interactive views:</p>
+<ul>
+<li><strong>Pathway and gene network viewer.</strong> <code>snv run</code> writes an HTML file next to each figure. Drag nodes or whole clusters, zoom, search for a pathway or gene, and click a node or cluster to see its details and genes. Add <code>--cytoscape-js FILE</code> to make the file work offline.</li>
+<li><strong>Pathway map.</strong> With <code>--map</code>, the enriched pathways are shown on a fixed 2-D map of the whole gene-set library, built once with <code>snv map</code>. <code>pathway_map.html</code> is a three-pane page: display options, a pathway search, the conditions and the regions on the left, the map in the middle and the details on the right. Click a dot for its pathway, or lasso a group to list its regions, genes and p-values.</li>
+<li><strong>TF partner viewer.</strong> <code>snv tfnet</code> writes <code>tf_partners_viewer.html</code>, one self-contained file with two views: one TF in the center with its partners, or the top TFs of a cell type with theirs. Sliders set how many TFs are drawn, and ticking rows of the table chooses them.</li>
+<li><strong>Web app.</strong> <code>snv gui</code> runs the pathway workflow point-and-click in the browser. It needs the optional install, <code>pip install -e ".[gui]"</code>.</li>
+</ul>
+<h3 id="authors">Authors</h3>
+<p>Hua Huang (<a href="https://github.com/helenhuangmath">helenhuangmath</a>)</p>
+<h3 id="installation">Installation</h3>
+<p>SimpNetworkViz needs Python 3.9 or newer. Install it from GitHub with pip:</p>
+<pre><code class="language-bash">pip install git+https://github.com/helenhuangmath/SimpNetworkViz
+</code></pre>
+<p>Or install from a clone, which also gives you the examples and tests:</p>
+<pre><code class="language-bash">git clone https://github.com/helenhuangmath/SimpNetworkViz
+cd SimpNetworkViz
+pip install -e .            # command line + Python API
+pip install -e ".[gui]"     # optional point-and-click web app
+</code></pre>
+<p>Check the install with the offline demo:</p>
+<pre><code class="language-bash">snv --version
+snv demo                    # writes figures and tables to demo_output/
+</code></pre>
+<p>See the <a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/docs/install.md">install guide</a> for details.</p>
+<p><a name="22-input-formats"></a></p>
+<h3 id="usage">Usage</h3>
+<p>From a gene list, or a differential expression table with a log2FC column:</p>
+<pre><code class="language-bash">snv run degs.csv --library MSigDB_Hallmark_2020 --background measured_genes.txt
+</code></pre>
+<p>From an enrichment table you already have (Enrichr, clusterProfiler, g:Profiler, GSEA):</p>
+<pre><code class="language-bash">snv run --enrichment clusterProfiler_enrichGO.csv --gmt c5.go.bp.v2024.1.Hs.symbols.gmt
+</code></pre>
+<p>From a list of pathway names:</p>
+<pre><code class="language-bash">snv run --pathways my_pathways.txt --library Reactome_2022 --gene-network cnet
+</code></pre>
+<p>In Python:</p>
+<pre><code class="language-python">import simpnetworkviz as snv
+
+genes = snv.read_gene_list("degs.csv")                     # {gene: log2FC or None}
+gene_sets = snv.load_gene_sets("MSigDB_Hallmark_2020")     # Enrichr name, .gmt path, or "demo"
+
+table = snv.analyze_genes(genes, gene_sets)                # enrichment
+pnet = snv.build_pathway_network(table, gene_sets)         # similarity + clusters + labels
+pnet.plot("pathway_network.pdf")
+
+gnet = snv.build_gene_network(pnet, gene_sets, gene_values=genes)
+gnet.plot("gene_network.pdf")
+</code></pre>
+<p>Or start the web app with <code>snv gui</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Subcommand</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/docs/commands/run.md"><code>run</code></a></td>
+<td>Main workflow: gene list, enrichment table or pathway list in; pathway and gene networks out.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/docs/commands/compare.md"><code>compare</code></a></td>
+<td>Several conditions in one network, with pie-chart nodes.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/docs/commands/markers.md"><code>markers</code></a></td>
+<td>Single-cell marker table in; one network comparing the clusters out.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/docs/commands/map.md"><code>map</code></a></td>
+<td>Build a fixed 2-D map of a whole gene-set library, to reuse with <code>--map</code>.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/docs/commands/enrich.md"><code>enrich</code></a></td>
+<td>Run only the enrichment test and write the table.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/docs/commands/tfnet.md"><code>tfnet</code></a></td>
+<td>TF network figures per cell type: top-N backbones, TF by cell type heat map, rank plots, cards.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/docs/commands/demo.md"><code>demo</code></a></td>
+<td>Run the full workflow on the bundled demo data, offline.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/docs/commands/libraries.md"><code>libraries</code></a></td>
+<td>List popular gene-set libraries.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/docs/commands/gui.md"><code>gui</code></a></td>
+<td>Start the point-and-click web app.</td>
+</tr>
+</tbody>
+</table>
+<p>A command that cannot run prints one line starting with <code>error:</code> and exits with status 1; add <code>--debug</code> for the full traceback. Gene-set libraries named with <code>--library</code> or <code>--msigdb</code> are downloaded once and cached, so they need internet the first time only; local <code>--gmt</code> files and <code>snv demo</code> need none.</p>
+<p><a name="2-how-to-use-in-detail"></a></p>
+<h3 id="documentation">Documentation</h3>
+<p>The full documentation is at <a href="https://helenhuangmath.github.io/SimpNetworkViz/">https://helenhuangmath.github.io/SimpNetworkViz/</a>. Start with the <a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/docs/user-guide.md">detailed user guide</a> or browse the sources in <a href="https://github.com/helenhuangmath/SimpNetworkViz/tree/v1.1/docs/">docs/</a>:</p>
+<ul>
+<li><strong>Tutorials:</strong> <a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/docs/tutorial/demo.md">demo walkthrough</a>, <a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/docs/tutorial/your_data.md">analyze your own data</a>, <a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/docs/tutorial/python.md">step-by-step in Python</a>, <a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/docs/tutorial/figures.md">publication figures and Cytoscape</a></li>
+<li><strong>Reference:</strong> <a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/docs/commands/index.md">subcommands</a>, <a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/docs/fileformats.md">file formats</a>, <a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/docs/method.md">how the network is built</a>, <a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/docs/api.md">API</a></li>
+<li><strong>Help:</strong> <a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/docs/qa.md">common Q &amp; A</a></li>
+</ul>
+<h3 id="contribute">Contribute</h3>
+<p>Questions, bug reports and pull requests are welcome.</p>
+<ul>
+<li>Open an <a href="https://github.com/helenhuangmath/SimpNetworkViz/issues">issue</a> for a question or a bug. For a bug, include the command you ran, the output of <code>snv --version</code>, and a small input file that reproduces it if you can share one.</li>
+<li>See the <a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/docs/contributing.md">contributing guide</a> for how to set up, test and submit a change.</li>
+</ul>
+<h3 id="citation">Citation</h3>
+<p>If you use it, please cite the repository and state the version you used:</p>
+<blockquote>
+<p>Huang H. SimpNetworkViz: Network-Based Pathway Simplification for Functional Genomic Discovery. https://github.com/helenhuangmath/SimpNetworkViz</p>
+</blockquote>
+<h3 id="acknowledge">Acknowledge</h3>
+<ul>
+<li><strong>EnrichmentMap:</strong> Merico D. et al. <em>PLoS ONE</em> 5, e13984 (2010).</li>
+<li><strong>AutoAnnotate:</strong> Kucera M. et al. <em>F1000Research</em> 5, 1717 (2016).</li>
+<li><strong>MCL clustering:</strong> Enright A.J., Van Dongen S., Ouzounis C.A. <em>Nucleic Acids Res.</em> 30, 1575–1584 (2002).</li>
+<li><strong>Enrichr libraries:</strong> Kuleshov M.V. et al. <em>Nucleic Acids Res.</em> 44, W90–W97 (2016).</li>
+<li><strong>STRING:</strong> Szklarczyk D. et al. <em>Nucleic Acids Res.</em> 51, D638–D646 (2023).</li>
+<li>The gene-sets: MSigDB, GO, Reactome, KEGG.</li>
+</ul>
+<h3 id="license">License</h3>
+<p>SimpNetworkViz is released under the <a href="https://github.com/helenhuangmath/SimpNetworkViz/blob/v1.1/LICENSE">MIT License</a>.</p>
+
+        </article>
+        <!-- README guide end -->
+      </div>
+    </section>
   </main>
 
   <footer class="footer">
     <div class="shell footer-inner">
       <span>SimpNetworkViz · Hua Huang · MIT License</span>
       <span>
-        <a href="documentation.html#citation">Cite</a> ·
+        <a href="#citation">Cite</a> ·
         <a href="qa.html">FAQ</a> ·
-        <a href="https://github.com/helenhuangmath/SimpNetworkViz/releases/tag/V1.0">V1.0 release</a>
+        <a href="https://github.com/helenhuangmath/SimpNetworkViz/releases/tag/v1.1">SimpNetworkViz v1.1</a>
       </span>
     </div>
   </footer>
